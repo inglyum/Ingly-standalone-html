@@ -1721,6 +1721,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <!-- ===================== LASER CALC P3 ===================== -->
 <div class="section-view" id="view-sales_archive"></div>
 
+<div class="section-view" id="view-mobilehome"></div>
 <div class="section-view" id="view-uvomni"></div>
 <div class="section-view" id="view-lasercalc">
   <div class="page-header">
@@ -11015,6 +11016,7 @@ const App={
       template_docs:()=>{ if(typeof TemplateDocsModule!=='undefined') (typeof TemplateDocsModule!=='undefined'&&TemplateDocsModule.render()); },
       lasercalc:()=>LaserCalcPage.init(),
       uvomni:()=>{ if(window.UVOmni) UVOmni.render(); },
+      mobilehome:()=>{ if(window.MobileShell) MobileShell.renderHome(); },
       // workflow → pipeline alias above
       // sales → pipeline alias above
       cashflow:()=>{if(typeof Cashflow!=='undefined')(typeof Cashflow!=='undefined'&&Cashflow.render());},
@@ -109775,7 +109777,7 @@ const UVOmni = {
     var el=document.getElementById('uv-out'); if(!el) return;
     var r=this.calc(); var f=function(v){return '€'+(+v||0).toFixed(2);};
     el.innerHTML =
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
+      '<div class="uv-kpi-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
         this._kpi('Area',r.area+' cm²','#60a5fa')+this._kpi('Inchiostro',r.inkMl+' ml','#c084fc')+
         this._kpi('Tempo stampa',r.tPrint+' min','#f59e0b')+this._kpi('Costo unitario',f(r.unitCost),'#22c55e')+
       '</div>'+
@@ -109790,7 +109792,7 @@ const UVOmni = {
         '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;font-weight:800">'+this._row('COSTO TOTALE ('+r.qty+' pz)',f(r.jobCost))+'</div>'+
       '</div>'+
       '<div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Prezzo consigliato per canale</div>'+
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
+      '<div class="uv-price-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
         this._price('B2C ×'+this.cfg().mB2C, r.price.b2c, r.qty)+
         this._price('B2B ×'+this.cfg().mB2B, r.price.b2b, r.qty)+
         this._price('Etsy ×'+this.cfg().mEtsy, r.price.etsy, r.qty)+
@@ -109811,7 +109813,7 @@ const UVOmni = {
         '<div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#c084fc);display:flex;align-items:center;justify-content:center;font-size:22px">🖨️</div>'+
         '<div><h2 style="margin:0;font-size:20px;font-weight:900">Quoter UV Omni</h2><p style="margin:0;font-size:12px;color:var(--text-muted)">xTool O1 Omni Dual UV · stampa piatta · rilievo · texture</p></div>'+
       '</div>'+
-      '<div style="display:grid;grid-template-columns:1fr 1.1fr;gap:16px;margin-top:14px">'+
+      '<div class="uv-main-grid" style="display:grid;grid-template-columns:1fr 1.1fr;gap:16px;margin-top:14px">'+
         // ── FORM ──
         '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px">'+
           '<div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:12px">📐 Lavoro</div>'+
@@ -109856,5 +109858,230 @@ const UVOmni = {
   }
 };
 window.UVOmni = UVOmni;
+</script>
+
+<!-- ═══ MODALITÀ MOBILE v68 — companion per smartphone (Samsung S26 Ultra) ═══
+     Stesso file, stessi dati (InglyMasterDB), stessa logica: NESSUNA
+     duplicazione. Si attiva solo su schermi ≤820px; su desktop tutto invariato.
+     Fornisce: home a schede touch, bottom tab bar, drawer menu completo e CSS
+     responsive per le sezioni principali (quoter ×4, ordini, magazzino, clienti). -->
+<style id="ingly-mobile-v68">
+@media (max-width:820px){
+  /* ── Topbar snella: via il clutter, resta logo + menu ── */
+  body #topbar{ padding:0 10px !important; gap:6px !important; }
+  body #topbar #health-pill, body #topbar #qs-bar, body #topbar .spacer ~ *:not(#menu-toggle){ }
+  /* Sidebar come DRAWER a comparsa, controllato da body.m-drawer-open (NON dallo
+     stato .collapsed dell'app). Di default è FUORI schermo via transform: niente
+     velo (basta backdrop dedicato), niente box-shadow 100vmax. */
+  body #main-layout #sidebar{
+    position:fixed !important; top:0 !important; left:0 !important; height:100% !important;
+    z-index:4000 !important; width:min(86vw,320px) !important;
+    transform:translateX(-102%) !important; transition:transform .25s cubic-bezier(.4,0,.2,1) !important;
+    box-shadow:8px 0 30px rgba(0,0,0,.5) !important;
+  }
+  body #main-layout #sidebar #sidebar-inner{ width:min(86vw,320px) !important; }
+  body.m-drawer-open #main-layout #sidebar{ transform:translateX(0) !important; }
+  #m-drawer-bg{ position:fixed; inset:0; z-index:3900; background:rgba(0,0,0,.5); display:none; }
+  #m-drawer-bg.open{ display:block; }
+  /* Contenuto a tutta larghezza + spazio per la tab bar in basso */
+  body #content-inner{ padding:16px 14px calc(76px + env(safe-area-inset-bottom,0px)) !important; }
+  body .page-header{ margin-bottom:16px !important; }
+  body .page-title{ font-size:17px !important; }
+  /* Griglie e form in colonna singola */
+  body .grid-2, body .grid-3, body .grid-4, body .form-row, body .form-row-3{ grid-template-columns:1fr !important; }
+  /* Tabelle: scorrimento orizzontale invece di sforare lo schermo */
+  body #content-inner table{ display:block !important; overflow-x:auto !important; white-space:nowrap !important; -webkit-overflow-scrolling:touch; }
+  /* Kanban in colonna (una sotto l'altra) per leggibilità su telefono */
+  body .kanban{ grid-template-columns:1fr !important; }
+  /* Quoter UV Omni: form e output impilati (la griglia è inline → serve !important) */
+  body #view-uvomni .uv-main-grid{ grid-template-columns:1fr !important; }
+  /* Griglie KPI/stat a 4-5 colonne (inline) → 2 colonne su telefono, niente overflow.
+     L'attribute-selector con !important scavalca lo style inline (non-important). */
+  body #content-inner [style*="grid-template-columns:repeat(5"],
+  body #content-inner [style*="grid-template-columns:repeat(4"]{ grid-template-columns:repeat(2,1fr) !important; }
+  /* Target touch comodi */
+  body .btn, body .tab-btn{ min-height:40px !important; }
+
+  /* ── BOTTOM TAB BAR ── */
+  #m-tabbar{
+    position:fixed !important; left:0; right:0; bottom:0; z-index:4200;
+    height:calc(62px + env(safe-area-inset-bottom,0px));
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    display:flex !important; align-items:stretch;
+    background:var(--bg-card); border-top:1px solid var(--border);
+    box-shadow:0 -6px 24px rgba(0,0,0,.28);
+  }
+  /* Declutter topbar su mobile: via la seconda barra fitta e la health-pill */
+  body #qs-bar, body #topbar #health-pill{ display:none !important; }
+  /* Pannello ⚡ flottante nascosto su mobile (richiesta: solo funzioni principali) */
+  body #engine-panel{ display:none !important; }
+  #m-tabbar .m-tab{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    border:none; background:none; color:var(--text-dim); cursor:pointer;
+    font-size:10px; font-weight:600; letter-spacing:.2px; padding:6px 2px;
+    transition:color .15s ease;
+  }
+  #m-tabbar .m-tab i{ font-size:18px; line-height:1; }
+  #m-tabbar .m-tab.active{ color:var(--primary); }
+  #m-tabbar .m-tab.active i{ transform:translateY(-1px); }
+
+  /* ── HOME MOBILE ── */
+  #m-home-head{ display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  #m-home-head .m-logo{ width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#f59e0b);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0; }
+  #m-home-head h2{ margin:0;font-size:18px;font-weight:900; }
+  #m-home-head p{ margin:0;font-size:12px;color:var(--text-muted); }
+  .m-sec-label{ font-size:11px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 10px; }
+  .m-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .m-card{
+    display:flex; flex-direction:column; gap:8px; align-items:flex-start;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:16px;
+    padding:16px 14px; min-height:92px; cursor:pointer; text-align:left;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .m-card:active{ transform:scale(.97); background:var(--bg-card2); }
+  .m-card .m-ic{ width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px; }
+  .m-card .m-ttl{ font-size:13px;font-weight:700;color:var(--text);line-height:1.2; }
+  .m-card .m-sub{ font-size:11px;color:var(--text-muted);line-height:1.2; }
+
+  /* ── BOTTOM SHEET (Preventivi) ── */
+  #m-sheet{ position:fixed; inset:0; z-index:4500; display:none; }
+  #m-sheet.open{ display:block; }
+  #m-sheet .m-sheet-bg{ position:absolute; inset:0; background:rgba(0,0,0,.5); }
+  #m-sheet .m-sheet-panel{
+    position:absolute; left:0; right:0; bottom:0;
+    background:var(--bg-card); border-radius:20px 20px 0 0; padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -10px 40px rgba(0,0,0,.4); animation:mSheetIn .22s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes mSheetIn{ from{ transform:translateY(100%);} to{ transform:translateY(0);} }
+  #m-sheet .m-sheet-grip{ width:40px;height:4px;border-radius:99px;background:var(--border2);margin:4px auto 12px; }
+  #m-sheet .m-sheet-title{ font-size:13px;font-weight:800;color:var(--text);margin:0 2px 12px; }
+}
+/* Tab bar e home mobile nascoste su desktop (default) */
+#m-tabbar, #m-sheet{ display:none; }
+@media (min-width:821px){ #m-tabbar, #m-sheet{ display:none !important; } }
+</style>
+
+<script id="ingly-mobile-v68">
+const MobileShell = {
+  _mq: null, _on:false,
+  isMobile(){ return window.matchMedia && window.matchMedia('(max-width:820px)').matches; },
+
+  QUOTERS:[
+    {k:'quoter',  ic:'🧮', c:'#60a5fa', t:'Smart Quoter',  s:'Laser · incisione'},
+    {k:'uvomni',  ic:'🖨️', c:'#c084fc', t:'Quoter UV Omni', s:'Stampa UV xTool'},
+    {k:'apparel', ic:'👕', c:'#ec4899', t:'Smart Quote Apparel', s:'DTF · sublim · ricamo'},
+    {k:'print3d', ic:'🧊', c:'#22d3ee', t:'Smart Quote 3D', s:'FDM · resina'}
+  ],
+  BUSINESS:[
+    {k:'orders',          ic:'📋', c:'#34d399', t:'Ordini',          s:'Lista ordini'},
+    {k:'gestione_ordini', ic:'🔄', c:'#818cf8', t:'Ordini & Workflow', s:'Pipeline produzione'},
+    {k:'items',           ic:'🗄️', c:'#38bdf8', t:'Magazzino',       s:'Materiali · stock'},
+    {k:'clients',         ic:'👥', c:'#fbbf24', t:'Clienti CRM',     s:'Anagrafica · storico'}
+  ],
+
+  nav(k){ if(k!=='mobilehome' || this._landing!==true) this._navigatedByUser=true; try{ if(window.App && App.navigate) App.navigate(k); }catch(e){} try{ this.syncTab(k); }catch(e){} this.closeSheet(); },
+
+  renderHome(){
+    var host=document.getElementById('view-mobilehome'); if(!host) return;
+    var card=function(x){ return '<button class="m-card" onclick="MobileShell.nav(\''+x.k+'\')">'+
+      '<div class="m-ic" style="background:'+x.c+'22;color:'+x.c+'">'+x.ic+'</div>'+
+      '<div><div class="m-ttl">'+x.t+'</div><div class="m-sub">'+x.s+'</div></div></button>'; };
+    host.innerHTML =
+      '<div id="m-home-head"><div class="m-logo">⚡</div><div><h2>INGLY OS</h2><p>Il tuo business, in tasca</p></div></div>'+
+      '<div class="m-sec-label">Preventivi</div><div class="m-grid">'+this.QUOTERS.map(card).join('')+'</div>'+
+      '<div class="m-sec-label">Gestione business</div><div class="m-grid">'+this.BUSINESS.map(card).join('')+'</div>'+
+      '<div class="m-sec-label">Altro</div><div class="m-grid">'+
+        card({k:'dashboard',ic:'📊',c:'#a78bfa',t:'Dashboard',s:'Riepilogo ROI'})+
+        '<button class="m-card" onclick="MobileShell.openMenu()"><div class="m-ic" style="background:var(--bg-card3);color:var(--text-muted)">☰</div><div><div class="m-ttl">Menu completo</div><div class="m-sub">Tutte le sezioni</div></div></button>'+
+      '</div>';
+  },
+
+  openMenu(){ document.body.classList.add('m-drawer-open'); var bg=document.getElementById('m-drawer-bg'); if(bg) bg.classList.add('open'); },
+  closeMenu(){ document.body.classList.remove('m-drawer-open'); var bg=document.getElementById('m-drawer-bg'); if(bg) bg.classList.remove('open'); },
+
+  openQuoters(){
+    var sh=document.getElementById('m-sheet'); if(!sh) return;
+    sh.querySelector('.m-sheet-grid').innerHTML = this.QUOTERS.map(function(x){
+      return '<button class="m-card" onclick="MobileShell.nav(\''+x.k+'\')">'+
+        '<div class="m-ic" style="background:'+x.c+'22;color:'+x.c+'">'+x.ic+'</div>'+
+        '<div><div class="m-ttl">'+x.t+'</div><div class="m-sub">'+x.s+'</div></div></button>';
+    }).join('');
+    sh.classList.add('open'); this.setActive('preventivi');
+  },
+  closeSheet(){ var sh=document.getElementById('m-sheet'); if(sh) sh.classList.remove('open'); },
+
+  TAB_MAP:{ mobilehome:'home', quoter:'preventivi', uvomni:'preventivi', apparel:'preventivi', print3d:'preventivi',
+            orders:'ordini', gestione_ordini:'ordini', items:'magazzino', clients:'clienti' },
+  setActive(tab){ document.querySelectorAll('#m-tabbar .m-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===tab); }); },
+  syncTab(section){ if(!this._on) return; var t=this.TAB_MAP[section]; if(t) this.setActive(t); },
+
+  buildChrome(){
+    if(document.getElementById('m-tabbar')) return;
+    var bar=document.createElement('nav'); bar.id='m-tabbar';
+    var tabs=[
+      {tab:'home',       i:'fa-house',        l:'Home',    act:"MobileShell.nav('mobilehome')"},
+      {tab:'preventivi', i:'fa-calculator',   l:'Preventivi', act:"MobileShell.openQuoters()"},
+      {tab:'ordini',     i:'fa-clipboard-list', l:'Ordini', act:"MobileShell.nav('orders')"},
+      {tab:'magazzino',  i:'fa-boxes-stacked', l:'Magazzino', act:"MobileShell.nav('items')"},
+      {tab:'clienti',    i:'fa-users',        l:'Clienti', act:"MobileShell.nav('clients')"}
+    ];
+    bar.innerHTML = tabs.map(function(t){ return '<button class="m-tab" data-tab="'+t.tab+'" onclick="'+t.act+'"><i class="fas '+t.i+'"></i><span>'+t.l+'</span></button>'; }).join('');
+    document.body.appendChild(bar);
+
+    var sh=document.createElement('div'); sh.id='m-sheet';
+    sh.innerHTML='<div class="m-sheet-bg" onclick="MobileShell.closeSheet()"></div>'+
+      '<div class="m-sheet-panel"><div class="m-sheet-grip"></div><div class="m-sheet-title">Nuovo preventivo</div><div class="m-sheet-grid m-grid"></div></div>';
+    document.body.appendChild(sh);
+
+    // Backdrop del drawer menu (tap fuori = chiudi)
+    if(!document.getElementById('m-drawer-bg')){
+      var bg=document.createElement('div'); bg.id='m-drawer-bg';
+      bg.onclick=function(){ MobileShell.closeMenu(); };
+      document.body.appendChild(bg);
+    }
+  },
+
+  wrapNavigate(){
+    if(window.App && App.navigate && !App._mobWrapped){
+      var orig=App.navigate.bind(App);
+      App.navigate=function(s){ var r=orig(s); try{ MobileShell.syncTab(s); if(MobileShell._on) MobileShell.closeMenu(); }catch(e){} return r; };
+      App._mobWrapped=true;
+    }
+  },
+
+  activate(){
+    if(this._on) return; this._on=true;
+    this.buildChrome(); this.wrapNavigate();
+    this.renderHome();
+    this.setActive('home');
+    // Landing sulla home mobile al primo ingresso. Ogni tentativo si ANNULLA se
+    // l'utente ha già navigato. I retry servono a vincere la navigazione iniziale
+    // dell'app (startup → dashboard), senza mai scavalcare un tap dell'utente.
+    var self=this, landed=false;
+    var tryLand=function(){
+      if(self._navigatedByUser) return;
+      if(landed && window.App && App.currentSection==='mobilehome') return;
+      try{ if(window.App && App.navigate){ self._landing=true; App.navigate('mobilehome'); self._landing=false; landed=true; } }catch(e){}
+    };
+    tryLand(); setTimeout(tryLand, 500); setTimeout(tryLand, 1200);
+  },
+  deactivate(){ if(!this._on) return; this._on=false; this.closeSheet(); },
+
+  init(){
+    var self=this;
+    var apply=function(){ if(self.isMobile()) self.activate(); else self.deactivate(); };
+    // reagisci a rotazione / resize
+    try{ self._mq=window.matchMedia('(max-width:820px)'); self._mq.addEventListener('change', apply); }catch(e){}
+    // attendi che App sia pronta
+    var tries=0; var wait=setInterval(function(){
+      tries++;
+      if(window.App && App.navigate){ clearInterval(wait); apply(); }
+      else if(tries>40){ clearInterval(wait); apply(); }
+    }, 150);
+  }
+};
+window.MobileShell = MobileShell;
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ MobileShell.init(); });
+else MobileShell.init();
 </script>
 </html>
