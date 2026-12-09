@@ -7714,7 +7714,9 @@ Il sistema analizza revenue, margini, clienti a rischio, ordini in scadenza, pro
           'failed to fetch',
           'non-error promise rejection',
           'cannot read properties of null',
-          'is not defined at object.render'
+          'is not defined at object.render',
+          "read only property 'navigate'",   /* NavBus blocca patch legacy su App.navigate — voluto (vedi handler R10) */
+          'cannot assign to read only property'
         ]);
         for (var _i=0; _i<IGNORE.length; _i++) {
           if (msgStr.indexOf(IGNORE[_i].toLowerCase()) > -1) return true; /* swallow silently */
