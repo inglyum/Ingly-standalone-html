@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="ingly-release" content="v68-QA-Documents-Roadmap">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>INGLY OS v68 — Documenti &amp; Roadmap (QA Candidate)</title>
+<!-- PWA / installabilità su smartphone (Add to Home Screen) -->
+<meta name="theme-color" content="#0b0b0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="INGLY OS">
+<meta name="apple-mobile-web-app-title" content="INGLY OS">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23f59e0b'/%3E%3Cpath d='M300 60 L150 300 H250 L210 452 L370 212 H270 Z' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="icon" href="https://img.icons8.com/fluency/96/laser.png" type="image/png">
 <link id="icon-pack-lucide"   rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@0.441.0/font/lucide.min.css" media="none" crossorigin="anonymous">
 <link id="icon-pack-phosphor" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" media="none" crossorigin="anonymous">
@@ -109939,6 +109947,15 @@ window.UVOmni = UVOmni;
   .m-kpi .s{ font-size:10px;margin-top:2px;color:var(--text-muted); }
   .m-kpi.skeleton .v{ color:var(--text-dim); }
   .m-sec-label{ font-size:11px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 10px; }
+  /* Azioni di oggi */
+  .m-act{ width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:8px; cursor:pointer; transition:transform .12s ease, border-color .12s ease; }
+  .m-act:active{ transform:scale(.98); }
+  .m-act.m-act-ok{ cursor:default; }
+  .m-act-ic{ font-size:18px; flex-shrink:0; }
+  .m-act-b{ display:flex; flex-direction:column; flex:1; min-width:0; }
+  .m-act-t{ font-size:13px; font-weight:700; color:var(--text); line-height:1.25; }
+  .m-act-s{ font-size:11px; color:var(--text-muted); line-height:1.2; }
+  .m-act-ch{ color:var(--text-dim); font-size:18px; flex-shrink:0; }
   .m-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .m-card{
     display:flex; flex-direction:column; gap:8px; align-items:flex-start;
@@ -110002,13 +110019,41 @@ const MobileShell = {
         '<div class="m-kpi skeleton"><div class="l">Preventivi aperti</div><div class="v">…</div></div>'+
         '<div class="m-kpi skeleton"><div class="l">Margine netto</div><div class="v">…</div></div>'+
       '</div>'+
+      '<div id="m-actions"></div>'+
       '<div class="m-sec-label">Preventivi</div><div class="m-grid">'+this.QUOTERS.map(card).join('')+'</div>'+
       '<div class="m-sec-label">Gestione business</div><div class="m-grid">'+this.BUSINESS.map(card).join('')+'</div>'+
       '<div class="m-sec-label">Altro</div><div class="m-grid">'+
         card({k:'dashboard',ic:'📊',c:'#a78bfa',t:'Dashboard',s:'Riepilogo ROI'})+
+        card({k:'taxcalendar',ic:'📅',c:'#fbbf24',t:'Calendario Fiscale',s:'Scadenze & tasse'})+
+        card({k:'weeklyreport',ic:'📰',c:'#60a5fa',t:'Report settimanale',s:'Andamento 7 giorni'})+
         '<button class="m-card" onclick="MobileShell.openMenu()"><div class="m-ic" style="background:var(--bg-card3);color:var(--text-muted)">☰</div><div><div class="m-ttl">Menu completo</div><div class="m-sub">Tutte le sezioni</div></div></button>'+
       '</div>';
     this.loadKPIs();
+    this.loadActions();
+  },
+
+  async loadActions(){
+    var el=document.getElementById('m-actions'); if(!el) return;
+    if(!window.BDW || !BDW.init){ el.style.display='none'; return; }
+    try{
+      await BDW.init();
+      var M=BDW.metrics||{}, ops=M.ops||{}, an=(M.anomalies||[]);
+      var items=[];
+      var od=+ops.ordersOverdue||0, qp=+ops.quotesPending||0;
+      if(od>0) items.push({ic:'⏰',col:'#ef4444',t:od+(od===1?' ordine in ritardo':' ordini in ritardo'),s:'Aggiorna le consegne',act:'orders'});
+      if(qp>0) items.push({ic:'📝',col:'#f59e0b',t:qp+(qp===1?' preventivo in attesa':' preventivi in attesa'),s:'Richiama (validità 7 giorni)',act:'quoter'});
+      an.slice(0,2).forEach(function(a){ items.push({ic:a.sev==='opportunity'?'📈':'⚠️', col:a.sev==='high'?'#ef4444':(a.sev==='opportunity'?'#22c55e':'#f59e0b'), t:String(a.msg||''), s:String(a.action||''), act:'dashboard'}); });
+      var esc=function(s){ return String(s).replace(/[<>&]/g,function(c){return c==='<'?'&lt;':c==='>'?'&gt;':'&amp;';}); };
+      var body;
+      if(items.length){
+        body=items.slice(0,4).map(function(x){
+          return '<button class="m-act" onclick="MobileShell.nav(\''+x.act+'\')"><span class="m-act-ic" style="color:'+x.col+'">'+x.ic+'</span><span class="m-act-b"><span class="m-act-t">'+esc(x.t)+'</span>'+(x.s?'<span class="m-act-s">'+esc(x.s)+'</span>':'')+'</span><span class="m-act-ch">›</span></button>';
+        }).join('');
+      } else {
+        body='<div class="m-act m-act-ok"><span class="m-act-ic" style="color:#22c55e">✅</span><span class="m-act-b"><span class="m-act-t">Nessuna azione urgente oggi</span><span class="m-act-s">Tutto sotto controllo</span></span></div>';
+      }
+      el.innerHTML='<div class="m-sec-label">Azioni di oggi</div>'+body;
+    }catch(e){ el.style.display='none'; }
   },
 
   async loadKPIs(){
@@ -110119,5 +110164,35 @@ const MobileShell = {
 window.MobileShell = MobileShell;
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ MobileShell.init(); });
 else MobileShell.init();
+</script>
+
+<script id="ingly-nav-tidy-v68">
+/* Pulizia icone sidebar: rimuove l'emoji INIZIALE ridondante dalle voci che hanno
+   GIÀ un'icona FontAwesome (es. "🔄 Ordini & Workflow" → "Ordini & Workflow"),
+   per un look B2B pulito. Tocca solo l'emoji iniziale: eventuali decorazioni
+   finali restano. Idempotente, additiva, desktop + mobile. */
+(function(){
+  function tidy(){
+    try{
+      var LEAD=/^[\s←-⇿⌀-➿⬀-⯿️‍\uD83C-􏰀-\uDFFF]+/;
+      document.querySelectorAll('#sidebar-nav .nav-item').forEach(function(it){
+        if(!it.querySelector('i.fas, i.far, i.fab, i.fa')) return; // solo voci con icona FA
+        for(var i=0;i<it.childNodes.length;i++){
+          var n=it.childNodes[i];
+          if(n.nodeType===3){ // primo nodo di testo
+            var t=n.textContent;
+            if(!t || !t.trim()) continue;
+            var cleaned=t.replace(/^\s+/,'').replace(LEAD,'').replace(/^\s+/,'');
+            if(cleaned && cleaned!==t.trim()){ n.textContent=' '+cleaned; }
+            break; // solo il primo nodo di testo significativo
+          }
+        }
+      });
+    }catch(e){}
+  }
+  window.inglyTidyNav=tidy;
+  function schedule(){ tidy(); setTimeout(tidy,1500); setTimeout(tidy,4000); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', schedule); else schedule();
+})();
 </script>
 </html>
