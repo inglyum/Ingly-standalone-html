@@ -109930,6 +109930,14 @@ window.UVOmni = UVOmni;
   #m-home-head .m-logo{ width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#f59e0b);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0; }
   #m-home-head h2{ margin:0;font-size:18px;font-weight:900; }
   #m-home-head p{ margin:0;font-size:12px;color:var(--text-muted); }
+  /* Striscia KPI live (dati dalla SSOT BDW) */
+  .m-kpi-strip{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:4px; }
+  .m-kpi{ background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:12px 14px; cursor:pointer; transition:transform .12s ease, border-color .12s ease; }
+  .m-kpi:active{ transform:scale(.97); }
+  .m-kpi .l{ font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;font-weight:700; }
+  .m-kpi .v{ font-size:21px;font-weight:900;color:var(--text);line-height:1.1;margin-top:3px; }
+  .m-kpi .s{ font-size:10px;margin-top:2px;color:var(--text-muted); }
+  .m-kpi.skeleton .v{ color:var(--text-dim); }
   .m-sec-label{ font-size:11px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin:18px 2px 10px; }
   .m-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .m-card{
@@ -109988,12 +109996,40 @@ const MobileShell = {
       '<div><div class="m-ttl">'+x.t+'</div><div class="m-sub">'+x.s+'</div></div></button>'; };
     host.innerHTML =
       '<div id="m-home-head"><div class="m-logo">⚡</div><div><h2>INGLY OS</h2><p>Il tuo business, in tasca</p></div></div>'+
+      '<div class="m-kpi-strip" id="m-kpi-strip">'+
+        '<div class="m-kpi skeleton"><div class="l">Fatturato mese</div><div class="v">…</div></div>'+
+        '<div class="m-kpi skeleton"><div class="l">Ordini attivi</div><div class="v">…</div></div>'+
+        '<div class="m-kpi skeleton"><div class="l">Preventivi aperti</div><div class="v">…</div></div>'+
+        '<div class="m-kpi skeleton"><div class="l">Margine netto</div><div class="v">…</div></div>'+
+      '</div>'+
       '<div class="m-sec-label">Preventivi</div><div class="m-grid">'+this.QUOTERS.map(card).join('')+'</div>'+
       '<div class="m-sec-label">Gestione business</div><div class="m-grid">'+this.BUSINESS.map(card).join('')+'</div>'+
       '<div class="m-sec-label">Altro</div><div class="m-grid">'+
         card({k:'dashboard',ic:'📊',c:'#a78bfa',t:'Dashboard',s:'Riepilogo ROI'})+
         '<button class="m-card" onclick="MobileShell.openMenu()"><div class="m-ic" style="background:var(--bg-card3);color:var(--text-muted)">☰</div><div><div class="m-ttl">Menu completo</div><div class="m-sub">Tutte le sezioni</div></div></button>'+
       '</div>';
+    this.loadKPIs();
+  },
+
+  async loadKPIs(){
+    var el=document.getElementById('m-kpi-strip'); if(!el) return;
+    if(!window.BDW || !BDW.init){ el.style.display='none'; return; }
+    var kpi=function(l,v,s,col,act){ return '<div class="m-kpi" onclick="MobileShell.nav(\''+act+'\')"><div class="l">'+l+'</div><div class="v"'+(col?' style="color:'+col+'"':'')+'>'+v+'</div><div class="s">'+s+'</div></div>'; };
+    try{
+      await BDW.init();
+      var M=BDW.metrics||{}, rev=M.revenue||{}, ops=M.ops||{}, fin=M.finance||{};
+      var eur=function(v){ return '€'+Math.round(+v||0).toLocaleString('it-IT'); };
+      var g=+rev.growth||0;
+      var garr=(g>0?'▲ +'+g.toFixed(0)+'%':(g<0?'▼ '+g.toFixed(0)+'%':'—'))+' vs mese prec.';
+      var gcol=g>0?'#22c55e':(g<0?'#ef4444':'var(--text-muted)');
+      var od=+ops.ordersOverdue||0;
+      var nm=Math.round(+fin.netMarginPct||0);
+      el.innerHTML =
+        kpi('Fatturato mese', eur(rev.mtd), '<span style="color:'+gcol+'">'+garr+'</span>', '', 'dashboard')+
+        kpi('Ordini attivi', (+ops.ordersActive||0), od>0?'<span style="color:#f59e0b">'+od+' in ritardo</span>':'in lavorazione', '', 'orders')+
+        kpi('Preventivi aperti', (+ops.quotesPending||0), 'conversione '+Math.round(+ops.convRate||0)+'%', '', 'quoter')+
+        kpi('Margine netto', nm+'%', nm>=60?'<span style="color:#22c55e">obiettivo ✓</span>':'<span style="color:#f59e0b">sotto 60% (KB)</span>', nm>=60?'#22c55e':'', 'dashboard');
+    }catch(e){ el.style.display='none'; }
   },
 
   openMenu(){ document.body.classList.add('m-drawer-open'); var bg=document.getElementById('m-drawer-bg'); if(bg) bg.classList.add('open'); },
