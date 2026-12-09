@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "ai-seo": {
+      "commit": "911ac974ec2f6891e99622f6fa4b5233fde86878",
+      "computedHash": "b7e123912c0dfd0b2b6b5fd7a2e862f161eeca7152c2764cb307eb82b1750e30",
+      "skillPath": "skills/ai-seo/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "no-ai-slop": {
+      "commit": "000650b156983f5159695b441477f4e63b25dc85",
+      "computedHash": "325408c3843e4a9d148a439fa665a0722d1248e23da8ef84646c9647ff4b3f88",
+      "skillPath": "skills/no-ai-slop/SKILL.md",
+      "source": "petergyang/no-ai-slop",
+      "sourceType": "github"
+    },
+    "seo-audit": {
+      "commit": "911ac974ec2f6891e99622f6fa4b5233fde86878",
+      "computedHash": "1fcd5ce59043593504eefc9c03033667891d663d8c7968fd5d7ced2d7f0d9e1b",
+      "skillPath": "skills/seo-audit/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
