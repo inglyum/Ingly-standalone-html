@@ -110673,4 +110673,238 @@ else MobileShell.init();
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', schedule); else schedule();
 })();
 </script>
+<script id="ingly-ghsync-v68">
+/* ═══════════════════════════════════════════════════════════════════════════
+   GHSync — Sincronizzazione privata tra dispositivi via GitHub (snapshot).
+   Local-first → salva/legge lo STATO COMPLETO (IDB.exportAll) in un file di un
+   repo GitHub PRIVATO dell'utente, col SUO token (solo su questo dispositivo,
+   mai nel file distribuito). Parla SOLO con api.github.com. Modello: snapshot +
+   "ultimo che salva vince", con guardia anti-sovrascrittura. Ideale per un solo
+   utente, un dispositivo alla volta. ─────────────────────────────────────── */
+const GHSync = {
+  API:'https://api.github.com',
+  K:{tok:'ghs_token',own:'ghs_owner',repo:'ghs_repo',path:'ghs_path',br:'ghs_branch',dev:'ghs_device',sha:'ghs_sha',last:'ghs_lastSyncTs',auto:'ghs_autopush'},
+  _g(k,d){ try{ return localStorage.getItem(this.K[k]) ?? d; }catch(e){ return d; } },
+  _s(k,v){ try{ v==null?localStorage.removeItem(this.K[k]):localStorage.setItem(this.K[k],v); }catch(e){} },
+  cfg(){ return {tok:this._g('tok',''),own:this._g('own',''),repo:this._g('repo',''),path:this._g('path','ingly-sync/state.json'),br:this._g('br','main'),dev:this._g('dev','Dispositivo'),sha:this._g('sha',''),last:+this._g('last',0)||0,auto:this._g('auto','0')==='1'}; },
+  configured(){ var c=this.cfg(); return !!(c.tok&&c.own&&c.repo); },
+
+  /* base64 UTF-8 safe */
+  _b64enc(str){ var bytes=new TextEncoder().encode(str),bin=''; for(var i=0;i<bytes.length;i+=0x8000){ bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000)); } return btoa(bin); },
+  _b64dec(b64){ var bin=atob(String(b64).replace(/\s+/g,'')),bytes=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); },
+
+  _h(){ var c=this.cfg(); return {'Authorization':'Bearer '+c.tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}; },
+  async _api(method,url,body){
+    var r=await fetch(this.API+url,{method:method,headers:Object.assign(this._h(), body?{'Content-Type':'application/json'}:{}), body:body?JSON.stringify(body):undefined});
+    return r;
+  },
+
+  async test(){
+    var c=this.cfg(); if(!c.tok||!c.own||!c.repo) return {ok:false,msg:'Compila token, owner e repo.'};
+    try{
+      var r=await this._api('GET','/repos/'+c.own+'/'+c.repo);
+      if(r.status===200){ var j=await r.json(); return {ok:true,msg:'Connesso a '+(j.full_name||'')+(j.private?' (privato ✓)':' ⚠️ repo PUBBLICO!')}; }
+      if(r.status===401) return {ok:false,msg:'Token non valido o scaduto (401).'};
+      if(r.status===404) return {ok:false,msg:'Repo non trovato o il token non ha accesso (404).'};
+      return {ok:false,msg:'Errore GitHub: '+r.status};
+    }catch(e){ return {ok:false,msg:'Rete/GitHub non raggiungibile: '+e.message}; }
+  },
+
+  /* legge il file remoto → {payload,sha} | null se assente */
+  async _readRemote(){
+    var c=this.cfg();
+    var r=await this._api('GET','/repos/'+c.own+'/'+c.repo+'/contents/'+encodeURIComponent(c.path).replace(/%2F/g,'/')+'?ref='+encodeURIComponent(c.br));
+    if(r.status===404) return null;
+    if(r.status!==200) throw new Error('GitHub '+r.status+' in lettura');
+    var meta=await r.json(); var txt;
+    if(meta.content && meta.encoding==='base64'){ txt=this._b64dec(meta.content); }
+    else { // file >1MB: la GET contents tronca → scarico il blob
+      var rb=await this._api('GET','/repos/'+c.own+'/'+c.repo+'/git/blobs/'+meta.sha);
+      if(rb.status!==200) throw new Error('GitHub '+rb.status+' sul blob');
+      var jb=await rb.json(); txt=this._b64dec(jb.content);
+    }
+    var payload; try{ payload=JSON.parse(txt); }catch(e){ throw new Error('File cloud non valido (JSON).'); }
+    return {payload:payload, sha:meta.sha};
+  },
+
+  async _writeRemote(payload, prevSha){
+    var c=this.cfg();
+    var body={message:'INGLY sync '+new Date().toISOString()+' · '+c.dev, content:this._b64enc(JSON.stringify(payload)), branch:c.br};
+    if(prevSha) body.sha=prevSha;
+    var r=await this._api('PUT','/repos/'+c.own+'/'+c.repo+'/contents/'+encodeURIComponent(c.path).replace(/%2F/g,'/'), body);
+    if(r.status===200||r.status===201){ var j=await r.json(); return j.content&&j.content.sha; }
+    if(r.status===409||r.status===422) throw new Error('CONFLICT'); // sha non aggiornato
+    var t=''; try{ t=(await r.json()).message||''; }catch(e){}
+    throw new Error('GitHub '+r.status+(t?' — '+t:''));
+  },
+
+  async _snapshot(){ var data=await IDB.exportAll(); return {ts:Date.now(), device:this.cfg().dev, app:'INGLY-OS', data:data}; },
+  _count(data){ var n=0; try{ for(var k in data){ if(Array.isArray(data[k])) n+=data[k].length; } }catch(e){} return n; },
+
+  /* restore: solo gli store presenti nel payload (non cancella gli altri) */
+  async _restore(data){
+    var stores=Object.keys(data||{}); var done=0;
+    for(var i=0;i<stores.length;i++){ var s=stores[i], rows=data[s];
+      if(!Array.isArray(rows)) continue;
+      try{ await IDB.clearStore(s); if(rows.length) await IDB.putBulk(s, rows); done++; }catch(e){ console.warn('[GHSync] restore',s,e.message); }
+    }
+    try{ if(window.AppStore&&AppStore.invalidateAll) AppStore.invalidateAll(); }catch(e){}
+    try{ if(window.BDW&&BDW.init) await BDW.init(true); }catch(e){}
+    return done;
+  },
+
+  _toast(m,t){ try{ if(typeof toast==='function'){ toast(m,t||'info'); return; } }catch(e){} try{ console.log('[GHSync]',m); }catch(e){} },
+  _setLast(ts,sha){ this._s('last',String(ts)); if(sha)this._s('sha',sha); this._updateStatus(); },
+
+  /* ── SALVA (push) ── */
+  async push(opts){
+    opts=opts||{}; if(!this.configured()){ this._toast('Configura prima la sync GitHub','warning'); return; }
+    this._busy(true,'Salvataggio nel cloud…');
+    try{
+      var remote=null; try{ remote=await this._readRemote(); }catch(e){ if(!/404/.test(e.message)) throw e; }
+      if(remote && remote.payload && (+remote.payload.ts||0) > this.cfg().last && !opts.force){
+        this._busy(false);
+        var when=new Date(remote.payload.ts).toLocaleString('it-IT');
+        if(!confirm('⚠️ Nel cloud ci sono dati più recenti (salvati da "'+(remote.payload.device||'?')+'" il '+when+') rispetto all\'ultima tua sincronizzazione.\n\nSalvando ADESSO li SOVRASCRIVI con i dati di questo dispositivo.\n\nVuoi procedere?')) { this._toast('Salvataggio annullato','info'); return; }
+        this._busy(true,'Salvataggio…');
+      }
+      var snap=await this._snapshot();
+      var sha=await this._writeRemote(snap, (remote&&remote.sha)||this.cfg().sha||undefined);
+      this._setLast(snap.ts, sha);
+      this._busy(false); this._toast('☁️ Salvato nel cloud ('+this._count(snap.data)+' record)','success');
+    }catch(e){ this._busy(false);
+      if(e.message==='CONFLICT'){ this._toast('Conflitto: il file è cambiato. Premi di nuovo Sincronizza.','warning'); this._s('sha',''); }
+      else this._toast('Errore salvataggio: '+e.message,'error');
+    }
+  },
+
+  /* ── CARICA (pull) ── */
+  async pull(opts){
+    opts=opts||{}; if(!this.configured()){ this._toast('Configura prima la sync GitHub','warning'); return; }
+    this._busy(true,'Lettura dal cloud…');
+    try{
+      var remote=await this._readRemote();
+      if(!remote||!remote.payload||!remote.payload.data){ this._busy(false); this._toast('Nessun dato nel cloud ancora. Usa "Salva nel cloud".','info'); return; }
+      var p=remote.payload;
+      if((+p.ts||0) <= this.cfg().last && !opts.force){ this._busy(false); this._toast('Già aggiornato (il cloud non è più recente).','info'); return; }
+      this._busy(false);
+      var when=new Date(p.ts).toLocaleString('it-IT');
+      if(!opts.silent && !confirm('Scaricare i dati dal cloud?\n\nSalvati da "'+(p.device||'?')+'" il '+when+' · '+this._count(p.data)+' record.\n\n⚠️ SOVRASCRIVE i dati di QUESTO dispositivo (negli archivi presenti nel backup).')) { this._toast('Caricamento annullato','info'); return; }
+      this._busy(true,'Applicazione dati…');
+      var n=await this._restore(p.data);
+      this._setLast(p.ts, remote.sha);
+      this._busy(false); this._toast('⬇️ Dati caricati dal cloud ('+this._count(p.data)+' record, '+n+' archivi)','success');
+      try{ App.navigate(App.currentSection||'dashboard'); }catch(e){}
+    }catch(e){ this._busy(false); this._toast('Errore caricamento: '+e.message,'error'); }
+  },
+
+  /* ── SINCRONIZZA (smart) ── */
+  async sync(){
+    if(!this.configured()){ this._toast('Configura prima la sync GitHub','warning'); return; }
+    this._busy(true,'Sincronizzazione…');
+    try{
+      var remote=null; try{ remote=await this._readRemote(); }catch(e){ if(!/404/.test(e.message)) throw e; }
+      this._busy(false);
+      var last=this.cfg().last;
+      if(!remote || !remote.payload){ return this.push(); }            // cloud vuoto → salva
+      var rts=+remote.payload.ts||0;
+      if(rts>last){ return this.pull(); }                              // cloud più recente → carica
+      return this.push();                                             // locale più recente/uguale → salva
+    }catch(e){ this._busy(false); this._toast('Errore sync: '+e.message,'error'); }
+  },
+
+  /* check non intrusivo all'avvio: se il cloud è più recente, propone il caricamento */
+  async autoCheck(){
+    if(!this.configured()) return;
+    try{
+      var remote=await this._readRemote();
+      if(remote&&remote.payload&&(+remote.payload.ts||0)>this.cfg().last){
+        var p=remote.payload, when=new Date(p.ts).toLocaleString('it-IT');
+        this._toast('☁️ Dati più recenti nel cloud ("'+(p.device||'?')+'", '+when+'). Vai in Cloud Update → Carica.','info');
+        this._cloudNewer=true; this._updateStatus();
+      }
+    }catch(e){ /* silenzioso */ }
+  },
+
+  /* ── UI ── */
+  _busy(on,msg){ var el=document.getElementById('ghs-busy'); if(el){ el.style.display=on?'flex':'none'; if(msg){var t=el.querySelector('span'); if(t)t.textContent=msg;} } this._busyOn=on; },
+  _updateStatus(){ var el=document.getElementById('ghs-status'); if(el) el.innerHTML=this._statusHtml(); },
+  _statusHtml(){
+    var c=this.cfg();
+    if(!this.configured()) return '<span style="color:var(--text-muted)">Non configurata</span>';
+    var last=c.last?('Ultima sync: '+new Date(c.last).toLocaleString('it-IT')):'Mai sincronizzato';
+    return '<span style="color:var(--green)">● Configurata</span> · '+c.own+'/'+c.repo+' · <span style="color:var(--text-muted)">'+last+'</span>'+(this._cloudNewer?' · <span style="color:var(--primary)">cloud più recente ⬇️</span>':'');
+  },
+  _field(l,id,v,type,ph){ return '<div style="margin-bottom:10px"><label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600">'+l+'</label><input class="form-control" id="'+id+'" type="'+(type||'text')+'" value="'+(v||'').replace(/"/g,'&quot;')+'" placeholder="'+(ph||'')+'" autocomplete="off" spellcheck="false"></div>'; },
+
+  saveCfg(){
+    this._s('tok',(document.getElementById('ghs-tok')||{}).value||'');
+    this._s('own',((document.getElementById('ghs-own')||{}).value||'').trim());
+    this._s('repo',((document.getElementById('ghs-repo')||{}).value||'').trim());
+    this._s('path',((document.getElementById('ghs-path')||{}).value||'ingly-sync/state.json').trim());
+    this._s('br',((document.getElementById('ghs-br')||{}).value||'main').trim());
+    this._s('dev',((document.getElementById('ghs-dev')||{}).value||'Dispositivo').trim());
+    this._toast('Impostazioni sync salvate','success'); this._updateStatus();
+  },
+  async testUI(){ var r=await this.test(); this._toast((r.ok?'✅ ':'❌ ')+r.msg, r.ok?'success':'error'); },
+
+  appendPanel(){
+    var host=document.getElementById('view-cloud_updater'); if(!host) return;
+    if(document.getElementById('ghs-panel')) { this._updateStatus(); return; }
+    var c=this.cfg();
+    var wrap=document.createElement('div'); wrap.id='ghs-panel';
+    wrap.style.cssText='max-width:720px;margin:18px auto 0;padding:0 4px';
+    wrap.innerHTML =
+      '<div class="card" style="border:1px solid var(--primary-border)">'+
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;font-size:18px">☁️</div>'+
+        '<div><div style="font-size:15px;font-weight:800">Sync privata (GitHub)</div><div id="ghs-status" style="font-size:11px">'+this._statusHtml()+'</div></div></div>'+
+        '<div id="ghs-busy" style="display:none;align-items:center;gap:8px;background:var(--bg-card2);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;color:var(--primary)"><i class="fas fa-spinner fa-spin"></i><span>…</span></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">'+
+          '<button class="btn btn-primary" onclick="GHSync.sync()"><i class="fas fa-sync"></i> Sincronizza</button>'+
+          '<button class="btn btn-secondary" onclick="GHSync.push()"><i class="fas fa-cloud-upload-alt"></i> Salva nel cloud</button>'+
+          '<button class="btn btn-secondary" onclick="GHSync.pull()"><i class="fas fa-cloud-download-alt"></i> Carica dal cloud</button>'+
+        '</div>'+
+        '<details '+(this.configured()?'':'open')+' style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--text-muted)">⚙️ Impostazioni connessione</summary>'+
+          '<div style="margin-top:12px">'+
+            this._field('Token GitHub (fine-grained, accesso Contents R/W al repo privato)','ghs-tok',c.tok,'password','github_pat_…')+
+            '<div class="form-row">'+this._field('Owner (tuo username)','ghs-own',c.own,'text','es. inglyum')+this._field('Repo (privato)','ghs-repo',c.repo,'text','es. ingly-dati')+'</div>'+
+            '<div class="form-row">'+this._field('Percorso file','ghs-path',c.path,'text','ingly-sync/state.json')+this._field('Branch','ghs-br',c.br,'text','main')+'</div>'+
+            this._field('Nome di questo dispositivo','ghs-dev',c.dev,'text','es. Telefono / PC Studio')+
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'+
+              '<button class="btn btn-primary btn-sm" onclick="GHSync.saveCfg()">Salva impostazioni</button>'+
+              '<button class="btn btn-secondary btn-sm" onclick="GHSync.testUI()">Testa connessione</button>'+
+            '</div>'+
+          '</div>'+
+        '</details>'+
+        '<div style="font-size:10px;color:var(--text-dim);margin-top:14px;line-height:1.6">🔒 Il token resta SOLO su questo dispositivo (non è nel file pubblicato). La sync parla solo con api.github.com e usa un tuo repo PRIVATO. Modello snapshot: usa un dispositivo alla volta; se il cloud è più recente ti avvisa prima di sovrascrivere. Crea il token su GitHub → Settings → Developer settings → Fine-grained tokens, con permesso "Contents: Read and write" sul repo scelto.</div>'+
+      '</div>';
+    host.appendChild(wrap);
+  },
+
+  init(){
+    var self=this;
+    // Fix struttura pre-esistente: #view-cloud_updater era annidato dentro
+    // #view-backup (display:none) → l'intera sezione Cloud Update restava
+    // invisibile. Lo riporto come figlio diretto di #content-inner.
+    var fixDom=function(){ try{ var v=document.getElementById('view-cloud_updater'), ci=document.getElementById('content-inner'); if(v&&ci&&v.parentElement!==ci){ ci.appendChild(v); } }catch(e){} };
+    // aggancia il rendering della sezione cloud_updater
+    var hook=function(){
+      fixDom();
+      if(window.CloudUpdater && CloudUpdater.renderPanel && !CloudUpdater._ghsWrapped){
+        var orig=CloudUpdater.renderPanel.bind(CloudUpdater);
+        CloudUpdater.renderPanel=function(){ var r=orig(); try{ GHSync.appendPanel(); }catch(e){} return r; };
+        CloudUpdater._ghsWrapped=true;
+      }
+    };
+    fixDom();
+    var tries=0, iv=setInterval(function(){ tries++; hook(); if(CloudUpdater&&CloudUpdater._ghsWrapped || tries>40) clearInterval(iv); }, 300);
+    // auto-check all'avvio (dopo che l'app è pronta)
+    setTimeout(function(){ try{ self.autoCheck(); }catch(e){} }, 6000);
+  }
+};
+window.GHSync = GHSync;
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ GHSync.init(); });
+else GHSync.init();
+</script>
+
 </html>
