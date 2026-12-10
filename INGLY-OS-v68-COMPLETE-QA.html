@@ -1561,6 +1561,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="nav-item" data-section="cashflow" onclick="App.navigate('cashflow')"><i class="fas fa-water"></i> Cashflow</div>
       <div class="nav-item" data-section="fiscal" onclick="App.navigate('fiscal')" style="color:#f97316;font-weight:700"><i class="fas fa-balance-scale"></i> Radar Fiscale 📊</div>
       <div class="nav-item" data-section="taxcalendar" onclick="App.navigate('taxcalendar')" style="color:#fbbf24;font-weight:700"><i class="fas fa-calendar-alt"></i> Calendario Fiscale 📅</div>
+      <div class="nav-item" data-section="trendcal" onclick="App.navigate('trendcal')" style="color:#f59e0b;font-weight:700"><i class="fas fa-calendar-star"></i> 📅 Calendario Eventi & Trend 🔥</div>
       <div class="nav-item" data-section="xmlsdi" onclick="App.navigate('xmlsdi')" style="color:#8b5cf6;font-weight:700"><i class="fas fa-file-code"></i> Fattura XML SDI 🧾</div>
             <div class="nav-item" data-section="recurring" onclick="App.navigate('recurring')" style="color:#a78bfa"><i class="fas fa-calendar-check"></i> Fatture Ricorrenti</div>
       <div class="nav-item" data-section="xmlsdi" onclick="App.navigate('xmlsdi');setTimeout(()=>RecurringInvoices.render(),400)" style="color:#7c3aed;padding-left:28px"><i class="fas fa-sync-alt"></i> Fatture Ricorrenti</div>
@@ -2207,6 +2208,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 <div class="section-view" id="view-mobilehome"></div>
 <div class="section-view" id="view-uvomni"></div>
+<div class="section-view" id="view-trendcal"></div>
 <div class="section-view" id="view-lasercalc">
   <div class="page-header">
     <div>
@@ -11502,6 +11504,7 @@ const App={
       template_docs:()=>{ if(typeof TemplateDocsModule!=='undefined') (typeof TemplateDocsModule!=='undefined'&&TemplateDocsModule.render()); },
       lasercalc:()=>LaserCalcPage.init(),
       uvomni:()=>{ if(window.UVOmni) UVOmni.render(); },
+      trendcal:()=>{ if(window.TrendCal) TrendCal.render(); },
       mobilehome:()=>{ if(window.MobileShell) MobileShell.renderHome(); },
       // workflow → pipeline alias above
       // sales → pipeline alias above
@@ -111039,6 +111042,153 @@ const MarginView = {
 };
 window.MarginView = MarginView;
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ MarginView.init(); }); else MarginView.init();
+</script>
+
+<script id="ingly-trendcal-v68">
+/* ═══════════════════════════════════════════════════════════════════════════
+   CALENDARIO EVENTI & TREND — pianificazione annuale per creare SEMPRE in anticipo.
+   Eventi/feste IT + Sicilia con LEAD-TIME (quando iniziare a produrre), idee
+   prodotto per evento, e TREND del momento (seminati con ricerca reale Etsy 2026,
+   editabili). Local-first. L'aggiornamento "live" da Etsy/MakerWorld non è possibile
+   dal browser (CORS/API), quindi: dati seminati + editabili + assist AI (prompt
+   pronto per la tua AI). Niente scraping finto. */
+const TrendCal = {
+  KE:'ingly_trendcal_events_v1', KT:'ingly_trendcal_trends_v1', KD:'ingly_trendcal_done_v1',
+  DEF_EVENTS:[
+    {m:1,d:6,  n:'Epifania / Befana',        ic:'🧦', lead:4, cat:'Festa',     ideas:['Calze personalizzate','Decori Befana','Segnaposto']},
+    {m:2,d:14, n:'San Valentino',            ic:'❤️', lead:5, cat:'Amore',     ideas:['Targhe coppia','Portachiavi coppia','Mappa stellare del "sì"','Box regalo inciso']},
+    {m:3,d:8,  n:'Festa della Donna',        ic:'🌼', lead:3, cat:'Festa',     ideas:['Specchietti incisi','Portagioie','Fiori in legno']},
+    {m:3,d:19, n:'Festa del Papà',           ic:'👔', lead:3, cat:'Festa',     ideas:['Portachiavi papà','Taglieri incisi','Set BBQ personalizzato','Portafoto']},
+    {m:4,d:5,  n:'Pasqua (periodo)',         ic:'🐣', lead:4, cat:'Festa',     ideas:['Decori pasquali','Segnaposto','Uova in legno']},
+    {m:5,d:11, n:'Festa della Mamma',        ic:'💐', lead:4, cat:'Festa',     ideas:['Targhe mamma','Portagioie','Mappa cuore famiglia','Vassoio inciso']},
+    {m:5,d:1,  n:'Comunioni & Cresime (apr-giu)', ic:'🕊️', lead:6, cat:'Cerimonia', ideas:['Bomboniere incise','Album firme','Portaconfetti','Segnaposto']},
+    {m:6,d:1,  n:'Stagione Matrimoni (mag-set)',  ic:'💍', lead:8, cat:'Matrimonio', ideas:['Tableau mariage','Guest book inciso','Cake topper','Insegne vetro-effetto 🔥','Segnaposto','Ventagli']},
+    {m:6,d:10, n:'Fine scuola / Diplomi',    ic:'🎓', lead:3, cat:'Scuola',    ideas:['Targhe diploma','Portachiavi classe','Album ricordi']},
+    {m:7,d:15, n:'Santa Rosalia · Palermo',  ic:'🎆', lead:4, cat:'Locale',    ideas:['Souvenir Palermo','Magneti Sicilia','Targhe città']},
+    {m:8,d:15, n:'Ferragosto / Turismo',     ic:'🏖️', lead:6, cat:'Turismo',   ideas:['Souvenir Sicilia premium','Magneti','Portachiavi località','Targhe case vacanza']},
+    {m:9,d:10, n:'Rientro / Back-to-school', ic:'🎒', lead:3, cat:'Scuola',    ideas:['Astucci incisi','Etichette','Organizer scrivania']},
+    {m:10,d:31,n:'Halloween',                ic:'🎃', lead:5, cat:'Festa',     ideas:['Decori Halloween','Lanterne laser','Insegne']},
+    {m:11,d:28,n:'Black Friday',             ic:'🏷️', lead:3, cat:'Promo',     ideas:['Bundle regalo','Best-seller in stock','Gift card incise']},
+    {m:12,d:25,n:'Natale',                   ic:'🎄', lead:8, cat:'Festa',     ideas:['Ornamenti personalizzati 🔥','Calendari avvento','Targhe famiglia','Presepi laser','Gift box','Decori']},
+  ],
+  DEF_TRENDS:[
+    {n:'Memory / leather journal',          ic:'📔', note:'+189% ricerche Etsy 2026 (journal); cover pelle +126%', hot:true},
+    {n:'Insegne vetro-effetto matrimonio',  ic:'🪟', note:'stained-glass wedding signs +200% (Etsy Spring/Summer 2026)', hot:true},
+    {n:'Regali personalizzati per amici',   ic:'🫂', note:'+~1400% ricerche — categoria più in crescita', hot:true},
+    {n:'Tumbler / Stanley personalizzati',  ic:'🥤', note:'best-seller costante'},
+    {n:'Taglieri incisi',                   ic:'🔪', note:'blank economico, alto valore percepito'},
+    {n:'Targhe / insegne nome',             ic:'🪧', note:'evergreen'},
+    {n:'Night light / lampade incise',      ic:'💡', note:'alta richiesta'},
+    {n:'Foto 3D cristallo',                 ic:'💎', note:'Etsy top'},
+    {n:'Ornamenti / tag per animali',       ic:'🐾', note:'picco stagionale (Natale)'},
+    {n:'Orecchini laser-cut',               ic:'👂', note:'accessori moda'},
+  ],
+  MESI:['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'],
+  MESIL:['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'],
+
+  events(){ try{ var d=JSON.parse(localStorage.getItem(this.KE)||'null'); return (d&&d.length)?d:JSON.parse(JSON.stringify(this.DEF_EVENTS)); }catch(e){ return JSON.parse(JSON.stringify(this.DEF_EVENTS)); } },
+  trends(){ try{ var d=JSON.parse(localStorage.getItem(this.KT)||'null'); return (d&&d.length)?d:JSON.parse(JSON.stringify(this.DEF_TRENDS)); }catch(e){ return JSON.parse(JSON.stringify(this.DEF_TRENDS)); } },
+  saveE(a){ try{ localStorage.setItem(this.KE,JSON.stringify(a)); }catch(e){} },
+  saveT(a){ try{ localStorage.setItem(this.KT,JSON.stringify(a)); }catch(e){} },
+  done(){ try{ return JSON.parse(localStorage.getItem(this.KD)||'{}'); }catch(e){ return {}; } },
+  toggleDone(key){ var d=this.done(); d[key]=!d[key]; try{ localStorage.setItem(this.KD,JSON.stringify(d)); }catch(e){} this.render(); },
+
+  _nextDate(ev){ var now=new Date(); var y=now.getFullYear(); var dt=new Date(y,ev.m-1,ev.d||15); if(dt < new Date(now.getFullYear(),now.getMonth(),now.getDate())) dt=new Date(y+1,ev.m-1,ev.d||15); return dt; },
+  _daysTo(dt){ var now=new Date(); return Math.round((dt-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/86400000); },
+
+  render(){
+    var host=document.getElementById('view-trendcal'); if(!host) return;
+    var self=this; var evs=this.events(), now=new Date();
+    // calcola per ogni evento: data prossima, giorni a evento, giorni a inizio-produzione
+    var withD=evs.map(function(ev){ var dt=self._nextDate(ev); var dE=self._daysTo(dt); var dStart=dE-(ev.lead*7); return Object.assign({},ev,{dt:dt,dE:dE,dStart:dStart}); });
+    // DA PREPARARE ORA: finestra aperta (dStart<=0) e non ancora passato (dE>=0)
+    var urgent=withD.filter(function(e){ return e.dStart<=0 && e.dE>=0; }).sort(function(a,b){return a.dE-b.dE;});
+    // Prossimi (finestra non ancora aperta), ordinati per inizio
+    var soon=withD.filter(function(e){ return e.dStart>0; }).sort(function(a,b){return a.dStart-b.dStart;}).slice(0,6);
+
+    var doneMap=this.done();
+    var urgentHtml = urgent.length ? urgent.map(function(e){
+      var k='ev'+e.m+'-'+e.d; var isDone=!!doneMap[k];
+      return '<div style="display:flex;align-items:center;gap:12px;background:var(--bg-card2);border:1px solid #f59e0b55;border-radius:12px;padding:12px 14px;margin-bottom:8px'+(isDone?';opacity:.5':'')+'">'+
+        '<div style="font-size:26px">'+e.ic+'</div>'+
+        '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14px">'+e.n+' <span style="font-size:10px;color:var(--text-dim);font-weight:600">· '+e.dt.getDate()+' '+self.MESI[e.dt.getMonth()]+'</span></div>'+
+          '<div style="font-size:11px;color:#f59e0b;font-weight:700">⏰ Produci ORA — '+(e.dE)+' giorni all\'evento (lead '+e.lead+' sett.)</div>'+
+          '<div style="font-size:11px;color:var(--text-muted);margin-top:3px">'+e.ideas.slice(0,5).map(function(i){return '<span style="background:var(--bg-card3);border-radius:6px;padding:1px 7px;margin-right:4px;display:inline-block;margin-bottom:3px">'+i+'</span>';}).join('')+'</div>'+
+        '</div>'+
+        '<div style="display:flex;flex-direction:column;gap:5px">'+
+          '<button onclick="TrendCal.toggleDone(\''+k+'\')" style="padding:5px 10px;border-radius:8px;border:1px solid var(--border2);background:'+(isDone?'var(--green)':'var(--bg-card3)')+';color:'+(isDone?'#fff':'var(--text-muted)')+';cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap">'+(isDone?'✓ Pronto':'Segna pronto')+'</button>'+
+          '<button onclick="try{App.navigate(\'quoter\')}catch(e){}" style="padding:5px 10px;border-radius:8px;border:none;background:var(--primary);color:#000;cursor:pointer;font-size:11px;font-weight:700;white-space:nowrap">Preventivo →</button>'+
+        '</div>'+
+      '</div>';
+    }).join('') : '<div style="color:var(--text-dim);font-size:13px;padding:14px;text-align:center">Nessun evento in finestra di produzione adesso. Guarda i prossimi qui sotto. ✅</div>';
+
+    var soonHtml = soon.map(function(e){
+      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px">'+
+        '<span style="font-size:18px">'+e.ic+'</span>'+
+        '<span style="flex:1">'+e.n+' <span style="color:var(--text-dim)">· '+e.dt.getDate()+' '+self.MESI[e.dt.getMonth()]+'</span></span>'+
+        '<span style="color:var(--text-muted);font-weight:700">inizia tra '+e.dStart+'gg</span>'+
+      '</div>';
+    }).join('');
+
+    // calendario annuale (12 mesi)
+    var byMonth={}; evs.forEach(function(e){ (byMonth[e.m]=byMonth[e.m]||[]).push(e); });
+    var monthsHtml='';
+    for(var mo=1;mo<=12;mo++){ var list=byMonth[mo]||[]; var isNow=(mo===now.getMonth()+1);
+      monthsHtml+='<div style="background:var(--bg-card2);border:1px solid '+(isNow?'var(--primary-border)':'var(--border)')+';border-radius:10px;padding:10px 12px">'+
+        '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:'+(isNow?'var(--primary)':'var(--text-dim)')+';margin-bottom:6px">'+self.MESIL[mo-1]+(isNow?' · ora':'')+'</div>'+
+        (list.length?list.map(function(e){return '<div style="font-size:12px;padding:2px 0;color:var(--text-muted)">'+e.ic+' '+e.n.replace(/ \(.*\)/,'')+'</div>';}).join(''):'<div style="font-size:11px;color:var(--text-dim)">—</div>')+
+      '</div>';
+    }
+
+    var trends=this.trends();
+    var trendsHtml=trends.map(function(t){
+      return '<div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg-card2);border:1px solid '+(t.hot?'#ef444455':'var(--border)')+';border-radius:10px;padding:10px 12px">'+
+        '<span style="font-size:20px">'+t.ic+'</span>'+
+        '<div style="flex:1"><div style="font-weight:700;font-size:13px">'+t.n+(t.hot?' <span style="background:#ef444420;color:#ef4444;border-radius:5px;padding:1px 6px;font-size:9px;font-weight:800">HOT</span>':'')+'</div>'+
+        '<div style="font-size:10px;color:var(--text-dim);margin-top:2px">'+(t.note||'')+'</div></div>'+
+      '</div>';
+    }).join('');
+
+    host.innerHTML =
+    '<div style="padding:16px 20px;max-width:1150px;margin:0 auto">'+
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap">'+
+        '<div style="width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-size:22px">📅</div>'+
+        '<div style="flex:1;min-width:0"><h2 style="margin:0;font-size:20px;font-weight:900">Calendario Eventi & Trend</h2><p style="margin:0;font-size:12px;color:var(--text-muted)">Crea sempre in anticipo · eventi IT + Sicilia · trend del momento</p></div>'+
+        '<button onclick="TrendCal.aiPrompt()" style="padding:9px 14px;border-radius:10px;border:1px solid var(--primary-border);background:var(--primary-dim);color:var(--primary);cursor:pointer;font-size:12px;font-weight:700"><i class="fas fa-robot"></i> Aggiorna trend con AI</button>'+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:14px" class="tc-cols">'+
+        '<div>'+
+          '<div style="font-size:12px;font-weight:800;color:#f59e0b;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 10px">⏰ Da preparare ORA</div>'+urgentHtml+
+          '<div style="font-size:12px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin:18px 0 6px">📆 Prossimi — quando iniziare</div>'+
+          '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">'+soonHtml+'</div>'+
+        '</div>'+
+        '<div>'+
+          '<div style="font-size:12px;font-weight:800;color:#ef4444;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 10px">🔥 Trend del momento</div>'+
+          '<div style="display:flex;flex-direction:column;gap:8px">'+trendsHtml+'</div>'+
+          '<div style="font-size:10px;color:var(--text-dim);margin-top:10px;line-height:1.5">Trend seminati da ricerca Etsy 2026. Editabili. Per approfondire usa le sezioni 🔥 Etsy Pulse, 🔍 Trend Hunter, 🌐 Market Intel già nel menu.</div>'+
+        '</div>'+
+      '</div>'+
+      '<div style="font-size:12px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin:22px 0 10px">🗓️ Calendario annuale</div>'+
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px" class="tc-year">'+monthsHtml+'</div>'+
+      '<div style="font-size:11px;color:var(--text-dim);margin-top:16px;line-height:1.6">💡 Il "lead" è quando iniziare a produrre per arrivare pronto all\'evento (stock + ordini personalizzati). Aggiorna i trend con l\'AI o manualmente man mano che cambiano.</div>'+
+    '</div>'+
+    '<style>@media(max-width:820px){.tc-cols{grid-template-columns:1fr !important}.tc-year{grid-template-columns:repeat(2,1fr) !important}}</style>';
+  },
+
+  aiPrompt(){
+    var mesi=this.MESIL; var now=new Date(); var m1=mesi[(now.getMonth()+1)%12], m2=mesi[(now.getMonth()+2)%12];
+    var prompt='Sei un analista di trend per un laboratorio di personalizzazione (laser, stampa UV, 3D, DTF) in Sicilia che vende su Etsy e localmente. '+
+      'Elenca 8-10 TREND PRODOTTO del momento e in arrivo per '+m1+'-'+m2+', pescando da Etsy, MakerWorld, Pinterest e social. '+
+      'Per ognuno: nome prodotto, perché tira ora, tecnica consigliata (laser/UV/3D/DTF), e stagionalità. Solo idee realizzabili con quelle macchine. Formato elenco puntato conciso.';
+    var copied=false;
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(prompt); copied=true; } }catch(e){}
+    try{ if(typeof toast==='function') toast(copied?'🤖 Prompt trend copiato — incollalo in "Chiedi all\'AI" (serve la tua API key AI)':'Prompt pronto (vedi sotto)', 'info'); }catch(e){}
+    // prova ad aprire la sezione AI se esiste
+    try{ if(window.App && App.navigate){ ['studio_ai','ai','replyai'].some(function(s){ try{ if(document.getElementById('view-'+s)){ App.navigate(s); return true; } }catch(e){} return false; }); } }catch(e){}
+    if(!copied){ try{ prompt && window.prompt('Copia questo prompt e incollalo nella tua AI:', prompt); }catch(e){} }
+  }
+};
+window.TrendCal = TrendCal;
 </script>
 
 </html>
