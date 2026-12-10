@@ -110918,4 +110918,26 @@ else GHSync.init();
 body .section-view.active{ animation-name:pageIn !important; animation-duration:.12s !important; animation-timing-function:ease !important; }
 @media (prefers-reduced-motion: reduce){ body .section-view.active{ animation:none !important; } }
 </style>
+<script id="ingly-uvomni-place-v68">
+/* Findability: la voce "Quoter UV Omni" veniva riordinata in fondo al menu
+   (pos. ~81) lontano dagli altri quoter. La riporto subito dopo "Smart Quoter".
+   Additivo: sposta solo il nodo DOM, non tocca la logica del menu. */
+(function(){
+  function place(){
+    try{
+      var q=document.querySelector("#sidebar-nav .nav-item[data-section='quoter']");
+      var u=document.querySelector("#sidebar-nav .nav-item[data-section='uvomni']");
+      if(q&&u&&q.parentNode&&q.nextElementSibling!==u){ q.parentNode.insertBefore(u,q.nextElementSibling); return true; }
+      return !!(q&&u&&q.nextElementSibling===u);
+    }catch(e){ return false; }
+  }
+  var n=0,iv=setInterval(function(){ n++; var ok=place(); if(ok||n>25) clearInterval(iv); },250);
+  // se il menu viene ricostruito, riposiziona (debounced)
+  try{
+    var sb=document.getElementById("sidebar-nav");
+    if(sb){ var t; new MutationObserver(function(){ clearTimeout(t); t=setTimeout(place,150); }).observe(sb,{childList:true,subtree:true}); }
+  }catch(e){}
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",place); else place();
+})();
+</script>
 </html>
