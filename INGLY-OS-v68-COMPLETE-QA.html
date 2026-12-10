@@ -110973,7 +110973,31 @@ const MarginView = {
   K:'ingly_qv_client',
   QSECT:['quoter','uvomni','apparel','print3d','lasercalc'],
   isClient(){ try{ return localStorage.getItem(this.K)==='1'; }catch(e){ return false; } },
-  apply(){ try{ document.body.classList.toggle('qv-client', this.isClient()); }catch(e){} this.updateBtn(); this.tagActive(); setTimeout(this.tagActive.bind(this),400); },
+  apply(){ try{ document.body.classList.toggle('qv-client', this.isClient()); }catch(e){} this.updateBtn(); this.tagActive(); this.injectBar(); setTimeout(this.tagActive.bind(this),400); setTimeout(this.injectBar.bind(this),450); },
+  /* Barra margine uniforme sugli altri quoter (UV ha già la sua): legge dal DOM
+     il margine% nativo e il prezzo di riferimento, e prepone una barra coerente
+     (nascosta in Vista Cliente). Non riscrive i moduli → basso rischio. */
+  injectBar(){
+    try{
+      var sec=window.App&&App.currentSection; if(this.QSECT.indexOf(sec)<0||sec==='uvomni') return;
+      var v=document.getElementById('view-'+sec); if(!v) return;
+      var bar=v.querySelector('#qv-injbar');
+      var marginEl=null, els=v.querySelectorAll('div,span,td');
+      for(var i=0;i<els.length;i++){ var el=els[i]; var t=(el.textContent||''); if(el.childElementCount<=2 && /(margine|marg\.|profitto)/i.test(t) && /\d\s*%/.test(t) && t.length<60){ marginEl=el; break; } }
+      if(!marginEl){ if(bar) bar.remove(); return; }
+      var pct=(marginEl.textContent.match(/(\d{1,3})\s*%/)||[])[1]||'';
+      var card=marginEl; for(var k=0;k<5 && card && card!==v;k++){ card=card.parentElement; if(card && /€/.test(card.textContent||'')) break; }
+      var price='';
+      if(card){ var ms=(card.textContent.match(/€\s*[\d.,]+/g)||[]); if(ms.length){ price=ms.map(function(x){return {x:x,n:parseFloat(x.replace(/[^\d,]/g,'').replace(',','.'))};}).sort(function(a,b){return b.n-a.n;})[0].x.replace(/\s/g,''); } }
+      var col=(+pct>=60)?'#22c55e':((+pct>=40)?'#f59e0b':'#ef4444');
+      var html='<div id="qv-injbar" class="qv-bar qv-margin">'+
+        '<div class="qv-b"><span class="l">Prezzo rif.</span><span class="v" style="color:var(--primary)">'+(price||'—')+'</span></div>'+
+        '<div class="qv-sep"></div>'+
+        '<div class="qv-b"><span class="l">Margine</span><span class="v" style="color:'+col+'">'+pct+'%</span></div>'+
+        '<span class="qv-note">👁 solo studio — nascosto in Vista Cliente</span></div>';
+      if(bar){ bar.outerHTML=html; } else { v.insertAdjacentHTML('afterbegin', html); }
+    }catch(e){}
+  },
   /* Tagger centralizzato: marca le card/righe di COSTO/MARGINE nel quoter attivo
      (non tocca il codice dei moduli). Precisione: solo etichette sensibili, mai
      quelle di prezzo/vendita. */
@@ -111036,7 +111060,7 @@ const MarginView = {
     if(window.App && App.navigate && !App._qvWrapped){ var o=App.navigate.bind(App);
       App.navigate=function(s){ var r=o(s); try{ self.syncVisibility(s); self.apply(); }catch(e){} return r; }; App._qvWrapped=true; }
     // visibilità robusta del toggle: controllo periodico della sezione attiva
-    setInterval(function(){ try{ self.syncVisibility(window.App&&App.currentSection); self.tagActive(); }catch(e){} }, 700);
+    setInterval(function(){ try{ self.syncVisibility(window.App&&App.currentSection); self.tagActive(); self.injectBar(); }catch(e){} }, 700);
     try{ this.syncVisibility(window.App&&App.currentSection); }catch(e){}
   }
 };
@@ -111136,16 +111160,17 @@ const TrendCal = {
     for(var mo=1;mo<=12;mo++){ var list=byMonth[mo]||[]; var isNow=(mo===now.getMonth()+1);
       monthsHtml+='<div style="background:var(--bg-card2);border:1px solid '+(isNow?'var(--primary-border)':'var(--border)')+';border-radius:10px;padding:10px 12px">'+
         '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:'+(isNow?'var(--primary)':'var(--text-dim)')+';margin-bottom:6px">'+self.MESIL[mo-1]+(isNow?' · ora':'')+'</div>'+
-        (list.length?list.map(function(e){return '<div style="font-size:12px;padding:2px 0;color:var(--text-muted)">'+e.ic+' '+e.n.replace(/ \(.*\)/,'')+'</div>';}).join(''):'<div style="font-size:11px;color:var(--text-dim)">—</div>')+
+        (list.length?list.map(function(e){return '<div style="font-size:12px;padding:2px 0;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;gap:4px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+e.ic+' '+e.n.replace(/ \(.*\)/,'')+'</span><button onclick="TrendCal.delEvent('+e.m+',\''+(e.n||'').replace(/[\\\\\x27"]/g,'')+'\')" title="Elimina" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:13px;line-height:1;padding:0 2px;flex-shrink:0">×</button></div>';}).join(''):'<div style="font-size:11px;color:var(--text-dim)">—</div>')+
       '</div>';
     }
 
     var trends=this.trends();
-    var trendsHtml=trends.map(function(t){
+    var trendsHtml=trends.map(function(t,i){
       return '<div style="display:flex;align-items:flex-start;gap:10px;background:var(--bg-card2);border:1px solid '+(t.hot?'#ef444455':'var(--border)')+';border-radius:10px;padding:10px 12px">'+
         '<span style="font-size:20px">'+t.ic+'</span>'+
         '<div style="flex:1"><div style="font-weight:700;font-size:13px">'+t.n+(t.hot?' <span style="background:#ef444420;color:#ef4444;border-radius:5px;padding:1px 6px;font-size:9px;font-weight:800">HOT</span>':'')+'</div>'+
         '<div style="font-size:10px;color:var(--text-dim);margin-top:2px">'+(t.note||'')+'</div></div>'+
+        '<button onclick="TrendCal.delTrend('+i+')" title="Elimina trend" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:15px;line-height:1;padding:0 2px">×</button>'+
       '</div>';
     }).join('');
 
@@ -111163,12 +111188,37 @@ const TrendCal = {
           '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden">'+soonHtml+'</div>'+
         '</div>'+
         '<div>'+
-          '<div style="font-size:12px;font-weight:800;color:#ef4444;text-transform:uppercase;letter-spacing:.5px;margin:4px 0 10px">🔥 Trend del momento</div>'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px">'+
+            '<span style="font-size:12px;font-weight:800;color:#ef4444;text-transform:uppercase;letter-spacing:.5px">🔥 Trend del momento</span>'+
+            '<button onclick="TrendCal.toggleForm(\'tc-tf\')" style="background:var(--bg-card3);border:1px solid var(--border2);border-radius:8px;color:var(--text-muted);cursor:pointer;font-size:11px;font-weight:700;padding:3px 10px">+ Trend</button>'+
+          '</div>'+
+          '<div id="tc-tf" style="display:none;background:var(--bg-card);border:1px solid var(--primary-border);border-radius:10px;padding:10px;margin-bottom:10px">'+
+            '<input class="form-control" id="tc-t-ic" placeholder="Emoji (es. 🔥)" value="🔥" style="height:32px;margin-bottom:6px;width:90px">'+
+            '<input class="form-control" id="tc-t-name" placeholder="Nome trend" style="height:32px;margin-bottom:6px">'+
+            '<input class="form-control" id="tc-t-note" placeholder="Nota (fonte, % crescita…)" style="height:32px;margin-bottom:8px">'+
+            '<button onclick="TrendCal.addTrend()" style="padding:7px 14px;background:var(--primary);color:#000;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">Aggiungi trend</button>'+
+          '</div>'+
           '<div style="display:flex;flex-direction:column;gap:8px">'+trendsHtml+'</div>'+
           '<div style="font-size:10px;color:var(--text-dim);margin-top:10px;line-height:1.5">Trend seminati da ricerca Etsy 2026. Editabili. Per approfondire usa le sezioni 🔥 Etsy Pulse, 🔍 Trend Hunter, 🌐 Market Intel già nel menu.</div>'+
         '</div>'+
       '</div>'+
-      '<div style="font-size:12px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;margin:22px 0 10px">🗓️ Calendario annuale</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px">'+
+        '<span style="font-size:12px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px">🗓️ Calendario annuale</span>'+
+        '<div style="display:flex;gap:6px">'+
+          '<button onclick="TrendCal.toggleForm(\'tc-ef\')" style="background:var(--bg-card3);border:1px solid var(--border2);border-radius:8px;color:var(--text-muted);cursor:pointer;font-size:11px;font-weight:700;padding:3px 10px">+ Evento</button>'+
+          '<button onclick="TrendCal.reset()" title="Ripristina eventi e trend ai valori di default" style="background:var(--bg-card3);border:1px solid var(--border2);border-radius:8px;color:var(--text-dim);cursor:pointer;font-size:12px;padding:3px 9px">↺</button>'+
+        '</div>'+
+      '</div>'+
+      '<div id="tc-ef" style="display:none;background:var(--bg-card);border:1px solid var(--primary-border);border-radius:10px;padding:12px;margin-bottom:10px">'+
+        '<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px">'+
+          '<input class="form-control" id="tc-e-name" placeholder="Nome evento" style="height:34px">'+
+          '<input class="form-control" id="tc-e-m" type="number" min="1" max="12" placeholder="Mese 1-12" style="height:34px">'+
+          '<input class="form-control" id="tc-e-d" type="number" min="1" max="31" placeholder="Giorno" style="height:34px">'+
+          '<input class="form-control" id="tc-e-lead" type="number" min="1" placeholder="Lead (sett.)" style="height:34px">'+
+        '</div>'+
+        '<input class="form-control" id="tc-e-ideas" placeholder="Idee prodotto separate da virgola (es. Targhe, Portachiavi)" style="height:34px;margin-bottom:8px">'+
+        '<button onclick="TrendCal.addEvent()" style="padding:7px 14px;background:var(--primary);color:#000;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">Aggiungi evento</button>'+
+      '</div>'+
       '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px" class="tc-year">'+monthsHtml+'</div>'+
       '<div style="font-size:11px;color:var(--text-dim);margin-top:16px;line-height:1.6">💡 Il "lead" è quando iniziare a produrre per arrivare pronto all\'evento (stock + ordini personalizzati). Aggiorna i trend con l\'AI o manualmente man mano che cambiano.</div>'+
     '</div>'+
@@ -111186,7 +111236,26 @@ const TrendCal = {
     // prova ad aprire la sezione AI se esiste
     try{ if(window.App && App.navigate){ ['studio_ai','ai','replyai'].some(function(s){ try{ if(document.getElementById('view-'+s)){ App.navigate(s); return true; } }catch(e){} return false; }); } }catch(e){}
     if(!copied){ try{ prompt && window.prompt('Copia questo prompt e incollalo nella tua AI:', prompt); }catch(e){} }
-  }
+  },
+
+  /* ── gestione eventi & trend (aggiungi / elimina / ripristina) ── */
+  _v(id){ var e=document.getElementById(id); return e?e.value.trim():''; },
+  toggleForm(id){ var e=document.getElementById(id); if(e) e.style.display=(e.style.display==='none'||!e.style.display)?'block':'none'; },
+  addTrend(){
+    var n=this._v('tc-t-name'); if(!n){ try{toast('Inserisci il nome del trend','warning');}catch(e){} return; }
+    var a=this.trends(); a.unshift({n:n, note:this._v('tc-t-note'), ic:(this._v('tc-t-ic')||'🔥'), hot:true}); this.saveT(a);
+    try{ toast('🔥 Trend aggiunto','success'); }catch(e){} this.render();
+  },
+  delTrend(i){ var a=this.trends(); if(i>=0&&i<a.length){ a.splice(i,1); this.saveT(a); this.render(); } },
+  addEvent(){
+    var n=this._v('tc-e-name'), m=parseInt(this._v('tc-e-m'),10), d=parseInt(this._v('tc-e-d'),10)||15, lead=parseInt(this._v('tc-e-lead'),10)||4;
+    if(!n||!(m>=1&&m<=12)){ try{toast('Nome + mese (1-12) obbligatori','warning');}catch(e){} return; }
+    var ideas=this._v('tc-e-ideas').split(',').map(function(s){return s.trim();}).filter(Boolean);
+    var a=this.events(); a.push({m:m,d:d,n:n,ic:'📌',lead:lead,cat:'Mio',ideas:ideas.length?ideas:['—']}); this.saveE(a);
+    try{ toast('📌 Evento aggiunto','success'); }catch(e){} this.render();
+  },
+  delEvent(m,name){ var a=this.events().filter(function(e){ return !(e.m===m && (e.n||'').replace(/[\\\x27"]/g,'')===name); }); this.saveE(a); this.render(); },
+  reset(){ try{ if(!confirm('Ripristinare eventi e trend ai valori di default? Le tue aggiunte/modifiche verranno perse.')) return; localStorage.removeItem(this.KE); localStorage.removeItem(this.KT); }catch(e){} try{ toast('↺ Ripristinati i default','info'); }catch(e){} this.render(); }
 };
 window.TrendCal = TrendCal;
 </script>
