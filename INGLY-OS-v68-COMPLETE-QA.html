@@ -65510,7 +65510,7 @@ var ApparelQuoter = (function () {
   var DEF_SETTINGS = {
     energyKwh:    0.28,   // €/kWh
     energyWatts:  80,     // watt default = xTool F2
-    laborHourly:  12.00,  // €/ora manodopera
+    laborHourly:  18.00,  // €/ora manodopera
     machineHourly:0.16,   // €/ora ammortamento macchina (xTool F2)
     packPerPiece: 0.40,   // €/pz imballaggio
     vatPct:       22,
@@ -69794,7 +69794,7 @@ const LaserB2B = {
   ],
 
   _QTYS: [5,10,20,50,100,200],
-  _laborHourly: 12,
+  _laborHourly: 18,
   _packCost: 0.30,
   _markup: {b2b:2.0, etsy:3.5, retail:3.0},
 
@@ -99398,7 +99398,7 @@ body.saas-active main {
   function toggleFav(id)     { var f=getFavs(); var i=f.indexOf(id); i>-1?f.splice(i,1):f.unshift(id); LS.set(K.favs,f); }
   function getHistory()      { return LS.get(K.history, []); }
   function pushHistory(id)   { var h=getHistory().filter(function(x){return x!==id;}); h.unshift(id); LS.set(K.history,h.slice(0,8)); }
-  function getInput()        { return LS.get(K.input, {qty:1,kwh:0.28,labor:15,markup:3.5,iva:22,disc:0}); }
+  function getInput()        { return LS.get(K.input, {qty:1,kwh:0.28,labor:18,markup:3.5,iva:22,disc:0}); }
   function saveInput(d)      { LS.set(K.input, d); }
   function getExtras(id)     { var e=LS.get(K.extras,{}); return e[id]||[]; }
   function saveExtras(id,arr){ var e=LS.get(K.extras,{}); e[id]=arr; LS.set(K.extras,e); }
@@ -99875,7 +99875,7 @@ body.saas-active main {
     var rst = el.querySelector('#_cm_reset');
     if (rst) rst.onclick = function(){
       if (!window.confirm('Azzerare tutti i dati di calcolo?')) return;
-      saveInput({qty:1,kwh:0.28,labor:15,markup:3.5,iva:22,disc:0});
+      saveInput({qty:1,kwh:0.28,labor:18,markup:3.5,iva:22,disc:0});
       saveExtras(_selId,[]);
       render();
       tt('↺ Dati azzerati','info');
