@@ -110907,4 +110907,15 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 else GHSync.init();
 </script>
 
+<style id="ingly-nomove-v68">
+/* Fix "il click si sposta": al cambio sezione il contenuto NON si muove piu.
+   Le animazioni d ingresso usavano translateY (4-7px): il contenuto slittava per
+   ~0,2s e un tap durante lo slittamento mancava il bersaglio. Ora solo
+   dissolvenza, zero movimento di layout. Ridefinendo i keyframes (l ultima
+   definizione vince) vale anche per gli usi inline di App.navigate. */
+@keyframes pageIn{ from{opacity:0} to{opacity:1} }
+@keyframes inglyF1In{ from{opacity:0} to{opacity:1} }
+body .section-view.active{ animation-name:pageIn !important; animation-duration:.12s !important; animation-timing-function:ease !important; }
+@media (prefers-reduced-motion: reduce){ body .section-view.active{ animation:none !important; } }
+</style>
 </html>
