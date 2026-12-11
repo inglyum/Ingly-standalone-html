@@ -91886,6 +91886,7 @@ function delMat(id){
 }
 
 return{render:render,calc:calc,reset:reset,setType:setType,setIva:setIva,setDisc:setDisc,
+  lastCost:function(){return +COST||0;},   // costo/pz corrente — usato dal bundle del quoter UV
   pickMach:pickMach,pickMat:pickMat,addExtra:addExtra,rmE:rmE,upE:upE,
   addLine:addLine,rmLine:rmLine,editLine:editLine,clearLines:clearLines,
   doSave:doSave,loadSaved:loadSaved,delSaved:delSaved,clearSaved:clearSaved,
@@ -110316,6 +110317,8 @@ body #sidebar-nav #nav-favs-group, body #sidebar-nav #nav-recent-group{
    sono stime da CALIBRARE col consumo reale (pannello Parametri). Local-first. */
 const UVOmni = {
   _K:'ingly_uvomni_cfg_v2',
+  _bundle:[],        // componenti/accessori aggiunti al preventivo (gadget magazzino, pezzi 3D, manuale)
+  _inv:[],           // cache articoli magazzino (IDB store 'items')
   defaults:{
     printerCost:2999, lifetimeHours:1500,          // ammortamento (costo / ore vita)
     inkCMYK:0.13, inkWhite:0.13, inkVarnish:0.13, inkFluo:0.16,   // €/ml
@@ -110355,8 +110358,12 @@ const UVOmni = {
     var inkCost=inkCMYKcost+inkWhiteCost+inkVarnCost;
 
     // ── Tempo stampa (min) ──
+    // Priorità al tempo REALE letto dal software macchina (xTool/RIP): più preciso della stima da area.
+    var tManual=Math.max(0,this._n('uv-tmin',0));   // min/pz reali (0 = stima automatica da area)
     var passMult = type==='rilievo' ? (1+relMm*3) : (type==='texture'?2:1);
-    var tPrint=(area>0? area/c.speedFlat : 0)*passMult + (white?area/c.speedFlat*0.8:0);
+    var tEst=(area>0? area/c.speedFlat : 0)*passMult + (white?area/c.speedFlat*0.8:0);
+    var tPrint = tManual>0 ? tManual : tEst;
+    var tSource = tManual>0 ? 'reale' : 'stima';
 
     // ── Costi ──
     var machine=tPrint*c.machineRate;
@@ -110369,7 +110376,10 @@ const UVOmni = {
     var setupCost=setupMin*c.laborRate;
     var baseCost=substrate+inkCost+machine+amort+labor;
     var overhead=baseCost*(+c.overheadPct||0)/100;                 // costi fissi (overhead) spalmati
-    var unitCost=baseCost+overhead;
+    // ── Componenti & accessori (bundle): gadget da magazzino / pezzi 3D / voci manuali — per pezzo ──
+    var bundle=(this._bundle||[]).map(function(b){ var q=Math.max(0,+b.q||0), cst=Math.max(0,+b.cost||0); return {name:b.name||'Componente',src:b.src||'man',q:q,cost:cst,line:+(q*cst).toFixed(2)}; });
+    var bundlePerPc=bundle.reduce(function(a,b){return a+b.line;},0);
+    var unitCost=baseCost+overhead+bundlePerPc;
     var jobCost=unitCost*qty + c.designFee + setupCost;            // design + setup: una tantum per lotto
 
     var mk={b2c:c.mB2C,b2b:c.mB2B,etsy:c.mEtsy};
@@ -110379,8 +110389,9 @@ const UVOmni = {
     return {area:+area.toFixed(1),inkMl:+inkMl.toFixed(2),inkCost:+inkCost.toFixed(2),
       machine:+machine.toFixed(2),amort:+amort.toFixed(2),labor:+labor.toFixed(2),
       handlingMin:+handlingMin.toFixed(2),setupMin:+setupMin.toFixed(1),setupCost:+setupCost.toFixed(2),
-      substrate:+substrate.toFixed(2),design:c.designFee,tPrint:+tPrint.toFixed(1),qty:qty,
+      substrate:+substrate.toFixed(2),design:c.designFee,tPrint:+tPrint.toFixed(1),tSource:tSource,qty:qty,
       overhead:+overhead.toFixed(2),overheadPct:(+c.overheadPct||0),
+      bundle:bundle,bundlePerPc:+bundlePerPc.toFixed(2),
       unitCost:+unitCost.toFixed(2),jobCost:+jobCost.toFixed(2),price:price,type:type,relMm:relMm};
   },
 
@@ -110391,7 +110402,7 @@ const UVOmni = {
       (window.MarginView?MarginView.bar(r.jobCost, r.price.b2c.tot, 'Prezzo B2C'):'')+
       '<div class="uv-kpi-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+
         this._kpi('Area',r.area+' cm²','#60a5fa')+this._kpi('Inchiostro',r.inkMl+' ml','#c084fc')+
-        this._kpi('Tempo stampa',r.tPrint+' min','#f59e0b')+this._kpi('Costo unitario',f(r.unitCost),'#22c55e','qv-margin')+
+        this._kpi('Tempo stampa',r.tPrint+' min <span style="font-size:9px;opacity:.7">('+r.tSource+')</span>','#f59e0b')+this._kpi('Costo unitario',f(r.unitCost),'#22c55e','qv-margin')+
       '</div>'+
       '<div class="qv-margin" style="background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">'+
         '<div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Scomposizione costo (per pezzo)</div>'+
@@ -110401,6 +110412,7 @@ const UVOmni = {
         this._row('Ammortamento stampante',f(r.amort))+
         this._row('Lavoro / handling ('+r.handlingMin+' min/pz)',f(r.labor))+
         this._row('Costi fissi / overhead ('+r.overheadPct+'%)',f(r.overhead))+
+        (r.bundlePerPc>0?('<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">'+r.bundle.map(function(b){var ic=b.src==='inv'?'📦':(b.src==='3d'?'🧊':'✏️');return UVOmni._row(ic+' '+b.name+(b.q!==1?' ×'+b.q:''),f(b.line));}).join('')+UVOmni._row('<b>Componenti / pz</b>',f(r.bundlePerPc))+'</div>'):'')+
         '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">'+this._row('Setup lotto ('+r.setupMin+' min, una tantum)',f(r.setupCost))+this._row('Design (una tantum)',f(r.design))+'</div>'+
         '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;font-weight:800">'+this._row('COSTO TOTALE ('+r.qty+' pz)',f(r.jobCost))+'</div>'+
       '</div>'+
@@ -110437,7 +110449,10 @@ const UVOmni = {
             '<select class="form-control" id="uv-type" onchange="UVOmni.recalc()" style="height:36px"><option value="piatta">Piatta (CMYK)</option><option value="texture">Texture (vernice)</option><option value="rilievo">Rilievo 3D (embossed)</option></select></div>'+
           this._field('Altezza rilievo (solo rilievo)','uv-relief',0.5,'0.1','mm')+
           this._field('Copertura colore','uv-cov',70,'5','%')+
-          this._field('Costo supporto / pz','uv-sub',1.5,'0.1','€')+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+            this._field('Costo supporto / pz','uv-sub',1.5,'0.1','€')+
+            this._field('⏱️ Tempo stampa reale','uv-tmin',0,'0.1','min/pz · 0=auto')+
+          '</div>'+
           '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">'+
             '<label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="uv-white" onchange="UVOmni.recalc()"> Bianco di base</label>'+
             '<label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="uv-varnish" onchange="UVOmni.recalc()"> Vernice gloss</label>'+
@@ -110454,6 +110469,18 @@ const UVOmni = {
             '</div>'+
             '<button onclick="UVOmni.applyCfg()" style="margin-top:10px;padding:8px 14px;background:var(--primary);color:#000;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">Salva parametri</button>'+
           '</details>'+
+          // ── Componenti & accessori (bundle) ──
+          '<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">'+
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">'+
+              '<div style="font-size:12px;font-weight:800;color:var(--text)">🧩 Componenti &amp; accessori <span style="font-size:10px;font-weight:600;color:var(--text-dim)">(per pezzo)</span></div>'+
+            '</div>'+
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+
+              '<button onclick="UVOmni.addBundle(\'inv\')" style="padding:6px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;color:var(--text)">📦 Da magazzino</button>'+
+              '<button onclick="UVOmni.addBundle(\'3d\')" style="padding:6px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;color:var(--text)">🧊 Pezzo 3D</button>'+
+              '<button onclick="UVOmni.addBundle(\'man\')" style="padding:6px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;color:var(--text)">✏️ Manuale</button>'+
+            '</div>'+
+            '<div id="uv-bundle-list"></div>'+
+          '</div>'+
         '</div>'+
         // ── OUTPUT ──
         '<div><div id="uv-out"></div>'+
@@ -110462,6 +110489,80 @@ const UVOmni = {
       '</div>'+
     '</div>';
     this.recalc();
+    this._loadInv();
+    this._renderBundle();
+  },
+  _loadInv(){
+    var self=this;
+    try{
+      if(typeof IDB!=='undefined' && IDB.getAll){
+        IDB.getAll('items').then(function(list){
+          self._inv=(list||[]).filter(function(it){return it && (it.name||it.nome);})
+            .sort(function(a,b){return (a.name||'').localeCompare(b.name||'');});
+          self._renderBundle();
+        }).catch(function(){});
+      }
+    }catch(e){}
+  },
+  addBundle(src){
+    this._bundle=this._bundle||[];
+    if(src==='3d'){
+      var c3d=(typeof Print3DQuoter!=='undefined' && Print3DQuoter.lastCost)?Print3DQuoter.lastCost():0;
+      if(!c3d && typeof toast!=='undefined') toast('Apri prima Smart Quote 3D e calcola un pezzo, poi reimporta','info');
+      this._bundle.push({src:'3d',name:'Pezzo 3D stampato',cost:+c3d.toFixed(2),q:1});
+    } else if(src==='inv'){
+      this._bundle.push({src:'inv',invId:'',name:'',cost:0,q:1});
+    } else {
+      this._bundle.push({src:'man',name:'Accessorio',cost:0,q:1});
+    }
+    this._renderBundle(); this.recalc();
+  },
+  rmBundle(i){ this._bundle.splice(i,1); this._renderBundle(); this.recalc(); },
+  upBundle(i,k,v){ if(!this._bundle[i])return; this._bundle[i][k]=(k==='name')?v:(+v||0); if(k!=='name')this._renderBundle(); this.recalc(); },
+  pickInv(i,id){
+    var b=this._bundle[i]; if(!b)return;
+    var it=(this._inv||[]).filter(function(x){return String(x.id)===String(id);})[0];
+    b.invId=id;
+    if(it){ b.name=it.name||it.nome||'Articolo'; b.cost=+(it.costPrice||it.cost||0); }
+    this._renderBundle(); this.recalc();
+  },
+  import3D(i){
+    var b=this._bundle[i]; if(!b)return;
+    var c3d=(typeof Print3DQuoter!=='undefined' && Print3DQuoter.lastCost)?Print3DQuoter.lastCost():0;
+    if(!c3d){ if(typeof toast!=='undefined') toast('Nessun calcolo 3D disponibile: apri Smart Quote 3D','info'); return; }
+    b.cost=+c3d.toFixed(2); if(typeof toast!=='undefined') toast('Costo 3D importato: €'+c3d.toFixed(2),'success');
+    this._renderBundle(); this.recalc();
+  },
+  _renderBundle(){
+    var host=document.getElementById('uv-bundle-list'); if(!host) return;
+    var self=this; var B=this._bundle||[];
+    if(!B.length){ host.innerHTML='<div style="font-size:11px;color:var(--text-dim);padding:4px 0">Nessun componente. Aggiungi gadget dal magazzino, un pezzo stampato in 3D o una voce manuale.</div>'; return; }
+    host.innerHTML=B.map(function(b,i){
+      var ic=b.src==='inv'?'📦':(b.src==='3d'?'🧊':'✏️');
+      var nameCell;
+      if(b.src==='inv'){
+        var opts='<option value="">— scegli articolo —</option>'+(self._inv||[]).map(function(it){
+          var cp=(+(it.costPrice||it.cost||0)).toFixed(2);
+          return '<option value="'+it.id+'"'+(String(it.id)===String(b.invId)?' selected':'')+'>'+((it.name||it.nome||'Articolo')+' · €'+cp)+'</option>';
+        }).join('');
+        nameCell='<select class="form-control" onchange="UVOmni.pickInv('+i+',this.value)" style="height:32px;font-size:11px;flex:2">'+opts+'</select>';
+      } else if(b.src==='3d'){
+        nameCell='<input class="form-control" value="'+(b.name||'').replace(/"/g,'&quot;')+'" oninput="UVOmni.upBundle('+i+',\'name\',this.value)" style="height:32px;font-size:11px;flex:2">'+
+                 '<button onclick="UVOmni.import3D('+i+')" title="Reimporta costo da Smart Quote 3D" style="height:32px;padding:0 8px;background:var(--bg-card3,var(--bg-card2));border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-size:12px">↻</button>';
+      } else {
+        nameCell='<input class="form-control" value="'+(b.name||'').replace(/"/g,'&quot;')+'" oninput="UVOmni.upBundle('+i+',\'name\',this.value)" style="height:32px;font-size:11px;flex:2">';
+      }
+      var line=((+b.q||0)*(+b.cost||0)).toFixed(2);
+      return '<div style="display:flex;align-items:center;gap:5px;margin-bottom:6px">'+
+        '<span style="font-size:13px">'+ic+'</span>'+
+        nameCell+
+        '<input class="form-control" type="number" step="0.01" min="0" value="'+(+b.cost||0)+'" oninput="UVOmni.upBundle('+i+',\'cost\',this.value)" title="Costo/pz" style="height:32px;width:64px;font-size:11px;text-align:right">'+
+        '<span style="font-size:10px;color:var(--text-dim)">×</span>'+
+        '<input class="form-control" type="number" step="1" min="0" value="'+(+b.q||0)+'" oninput="UVOmni.upBundle('+i+',\'q\',this.value)" title="Q.tà per pezzo" style="height:32px;width:46px;font-size:11px;text-align:right">'+
+        '<span style="font-size:11px;font-weight:700;color:var(--text);width:52px;text-align:right">€'+line+'</span>'+
+        '<button onclick="UVOmni.rmBundle('+i+')" style="height:32px;padding:0 8px;background:transparent;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--red);font-size:11px">✕</button>'+
+      '</div>';
+    }).join('');
   },
   applyCfg(){
     var c=this.cfg();
