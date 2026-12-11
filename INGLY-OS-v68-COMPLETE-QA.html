@@ -91503,8 +91503,9 @@ function render(){
       +'<div class="p3-g2">'
         +'<div class="p3-fg"><label class="p3-fl" id="p3d-gl">'+(isFdm?'🧵 MATERIALE (g)':'🧴 RESINA (ml)')+'</label><input class="p3-fc acc" id="p3d-g" type="number" step="1" value="20" oninput="Print3DQuoter.calc()"><div class="p3-ht">Da slicer (Bambu/Prusa)</div></div>'
         +'<div class="p3-fg"><label class="p3-fl">⏱️ TEMPO STAMPA (h)</label><input class="p3-fc acc" id="p3d-h" type="number" step="0.25" value="1.5" oninput="Print3DQuoter.calc()"></div>'
-        +'<div class="p3-fg"><label class="p3-fl">👤 MANODOPERA (min)</label><input class="p3-fc acc" id="p3d-lm" type="number" step="5" value="10" oninput="Print3DQuoter.calc()"><div class="p3-ht">Setup + rimozione</div></div>'
-        +'<div class="p3-fg"><label class="p3-fl">💶 €/h MANODOPERA</label><input class="p3-fc" id="p3d-lr" type="number" step="1" value="15" oninput="Print3DQuoter.calc()"></div>'
+        +'<div class="p3-fg"><label class="p3-fl">👤 HANDLING /pz (min)</label><input class="p3-fc acc" id="p3d-lm" type="number" step="1" value="5" oninput="Print3DQuoter.calc()"><div class="p3-ht">Rimozione + pulizia + QC</div></div>'
+        +'<div class="p3-fg"><label class="p3-fl">🧩 SETUP lotto (min)</label><input class="p3-fc" id="p3d-setup" type="number" step="1" value="5" oninput="Print3DQuoter.calc()"><div class="p3-ht">Slicing/file · una tantum, diviso per qtà</div></div>'
+        +'<div class="p3-fg"><label class="p3-fl">💶 €/h MANODOPERA</label><input class="p3-fc" id="p3d-lr" type="number" step="1" value="18" oninput="Print3DQuoter.calc()"></div>'
         +'<div class="p3-fg"><label class="p3-fl">🏢 COSTI FISSI %</label><input class="p3-fc" id="p3d-ovh" type="number" step="1" value="0" oninput="Print3DQuoter.calc()"><div class="p3-ht">Opt-in · 0 = off</div></div>'
       +'</div>'
       +'<div style="background:var(--bg-card2);border-radius:var(--radius-sm);padding:10px;margin-top:8px;border:1px solid var(--border)">'
@@ -91638,14 +91639,15 @@ function calc(){
   var mc=gv('p3d-mc',400),lh=gv('p3d-lh',2000);
   var mpkg=gv('p3d-mkg',24),mu=gv('p3d-mu',1000);
   var gram=gv('p3d-g',0),hrs=gv('p3d-h',0);
-  var lmin=gv('p3d-lm',0),lhr=gv('p3d-lr',15);
+  var lmin=gv('p3d-lm',5),lhr=gv('p3d-lr',18),setupMin=gv('p3d-setup',5);
   var m1=gv('p3d-m1',3.5),m2=gv('p3d-m2',2.8),m3=gv('p3d-m3',2.2);
   var minM=gv('p3d-margin',40),qty=Math.max(1,gv('p3d-qty',1));
 
   var matC=mu>0?(gram/mu)*mpkg:0;
   var engC=(watt/1000)*hrs*kwh;
   var depC=lh>0?(mc/lh)*hrs:0;
-  var labC=(lmin/60)*lhr;
+  // Lavoro: handling PER PEZZO + setup UNA TANTUM spalmato sulla quantità (a 1 pz = handling+setup come prima)
+  var labC=(lmin/60)*lhr + (setupMin/60*lhr)/qty;
   var extC=EXTRAS.reduce(function(a,e){return a+(parseFloat(e.c)||0);},0);
   var ovhPct=gv('p3d-ovh',0);
   var baseC=matC+engC+depC+labC+extC;
@@ -91661,7 +91663,7 @@ function calc(){
         {l:'🧵 Materiale ('+gram+(T==='resin'?' ml':' g')+')',v:matC,c:'#22d3ee'},
         {l:'⚡ Energia ('+watt+'W × '+hrs.toFixed(2)+'h)',      v:engC,c:'var(--primary)'},
         {l:'🏭 Ammortamento macchina',                           v:depC,c:'var(--purple)'},
-        {l:'👤 Manodopera ('+lmin+' min)',                       v:labC,c:'var(--green)'},
+        {l:'👤 Lavoro ('+lmin+' min/pz + setup '+setupMin+'min÷'+qty+')', v:labC,c:'var(--green)'},
       ];
       if(extC>0)rows.push({l:'✨ Extra ('+EXTRAS.length+')',v:extC,c:'#f472b6'});
       if(ovhC>0)rows.push({l:'🏢 Costi fissi ('+ovhPct+'%)',v:ovhC,c:'#f59e0b'});
@@ -110227,8 +110229,9 @@ const UVOmni = {
     printerCost:2999, lifetimeHours:1500,          // ammortamento (costo / ore vita)
     inkCMYK:0.13, inkWhite:0.13, inkVarnish:0.13, inkFluo:0.16,   // €/ml
     densFlat:0.012, densWhite:0.015, densVarnish:0.006, densRelief01:0.004, // ml/cm²
-    speedFlat:30,                                   // cm²/min (stampa piatta 1 passata)
+    speedFlat:90,                                   // cm²/min (UV desktop reale ~60-150; pro DTF 420+)
     machineRate:0.06, laborRate:0.30, designFee:15, overheadPct:0, // €/min, €/min (KB €18/h), una tantum, % costi fissi (default 0 = opt-in, nessun rincaro automatico)
+    setupMin:5, handlingMin:0.5,                    // lavoro: setup UNA TANTUM per lotto + handling per pezzo (carico/scarico) — evita il gonfiaggio a quantità alte
     mB2C:3, mB2B:2.3, mEtsy:3.5
   },
   cfg(){ try{ return Object.assign({},this.defaults,JSON.parse(localStorage.getItem(this._K)||'{}')); }catch(e){ return Object.assign({},this.defaults); } },
@@ -110267,12 +110270,16 @@ const UVOmni = {
     // ── Costi ──
     var machine=tPrint*c.machineRate;
     var amort=tPrint*(c.printerCost/Math.max(1,c.lifetimeHours*60));
-    var laborMin=4 + area*0.02 + (type==='rilievo'?3:0);          // prep + finitura
-    var labor=laborMin*c.laborRate;
+    // ── Lavoro: setup UNA TANTUM per lotto + handling PER PEZZO ──
+    // (prima erano 4+ min a OGNI pezzo: irreale su quantità alte, i pezzi piccoli si stampano in batch)
+    var handlingMin=(+c.handlingMin||0) + area*0.01 + (type==='rilievo'?0.5:0); // carico/scarico/QC per pezzo
+    var labor=handlingMin*c.laborRate;                             // lavoro per pezzo
+    var setupMin=(+c.setupMin||0) + (type==='rilievo'?3:0);        // file, calibrazione, allineamento — una volta
+    var setupCost=setupMin*c.laborRate;
     var baseCost=substrate+inkCost+machine+amort+labor;
     var overhead=baseCost*(+c.overheadPct||0)/100;                 // costi fissi (overhead) spalmati
     var unitCost=baseCost+overhead;
-    var jobCost=unitCost*qty + c.designFee;                        // design una tantum
+    var jobCost=unitCost*qty + c.designFee + setupCost;            // design + setup: una tantum per lotto
 
     var mk={b2c:c.mB2C,b2b:c.mB2B,etsy:c.mEtsy};
     var price={};
@@ -110280,6 +110287,7 @@ const UVOmni = {
 
     return {area:+area.toFixed(1),inkMl:+inkMl.toFixed(2),inkCost:+inkCost.toFixed(2),
       machine:+machine.toFixed(2),amort:+amort.toFixed(2),labor:+labor.toFixed(2),
+      handlingMin:+handlingMin.toFixed(2),setupMin:+setupMin.toFixed(1),setupCost:+setupCost.toFixed(2),
       substrate:+substrate.toFixed(2),design:c.designFee,tPrint:+tPrint.toFixed(1),qty:qty,
       overhead:+overhead.toFixed(2),overheadPct:(+c.overheadPct||0),
       unitCost:+unitCost.toFixed(2),jobCost:+jobCost.toFixed(2),price:price,type:type,relMm:relMm};
@@ -110300,9 +110308,9 @@ const UVOmni = {
         this._row('Inchiostro ('+r.type+(r.type==='rilievo'?' '+r.relMm+'mm':'')+')',f(r.inkCost))+
         this._row('Macchina',f(r.machine))+
         this._row('Ammortamento stampante',f(r.amort))+
-        this._row('Lavoro (€'+this.cfg().laborRate.toFixed(2)+'/min)',f(r.labor))+
+        this._row('Lavoro / handling ('+r.handlingMin+' min/pz)',f(r.labor))+
         this._row('Costi fissi / overhead ('+r.overheadPct+'%)',f(r.overhead))+
-        '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">'+this._row('Design (una tantum)',f(r.design))+'</div>'+
+        '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">'+this._row('Setup lotto ('+r.setupMin+' min, una tantum)',f(r.setupCost))+this._row('Design (una tantum)',f(r.design))+'</div>'+
         '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;font-weight:800">'+this._row('COSTO TOTALE ('+r.qty+' pz)',f(r.jobCost))+'</div>'+
       '</div>'+
       '<div style="font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Prezzo consigliato per canale</div>'+
@@ -110350,6 +110358,7 @@ const UVOmni = {
               this._field('Inchiostro CMYK','cfg-cmyk',c.inkCMYK,'0.01','€/ml')+this._field('Inchiostro vernice/bianco','cfg-varn',c.inkVarnish,'0.01','€/ml')+
               this._field('Densità piatta','cfg-dflat',c.densFlat,'0.001','ml/cm²')+this._field('Densità rilievo /0,1mm','cfg-drel',c.densRelief01,'0.001','ml/cm²')+
               this._field('Velocità stampa','cfg-speed',c.speedFlat,'1','cm²/min')+this._field('Costo macchina','cfg-mach',c.machineRate,'0.01','€/min')+
+              this._field('Setup lotto (una tantum)','cfg-setup',c.setupMin,'0.5','min')+this._field('Handling / pezzo','cfg-hand',c.handlingMin,'0.1','min')+
               this._field('Costi fissi % (opt-in, 0=off)','cfg-ovh',c.overheadPct,'1','%')+
             '</div>'+
             '<button onclick="UVOmni.applyCfg()" style="margin-top:10px;padding:8px 14px;background:var(--primary);color:#000;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">Salva parametri</button>'+
@@ -110369,6 +110378,7 @@ const UVOmni = {
     c.inkCMYK=this._n('cfg-cmyk',c.inkCMYK); c.inkVarnish=this._n('cfg-varn',c.inkVarnish); c.inkWhite=c.inkVarnish;
     c.densFlat=this._n('cfg-dflat',c.densFlat); c.densRelief01=this._n('cfg-drel',c.densRelief01);
     c.speedFlat=this._n('cfg-speed',c.speedFlat); c.machineRate=this._n('cfg-mach',c.machineRate); c.overheadPct=this._n('cfg-ovh',c.overheadPct);
+    c.setupMin=this._n('cfg-setup',c.setupMin); c.handlingMin=this._n('cfg-hand',c.handlingMin);
     this.saveCfg(c); if(typeof toast!=='undefined') toast('⚙️ Parametri UV salvati','success'); this.recalc();
   }
 };
