@@ -65865,6 +65865,20 @@ var ApparelQuoter = (function () {
     H+='<span style="font-size:19px;font-weight:900;color:#ec4899">€'+calc.grand.toFixed(2)+'</span></div>';
     H+='</div>';
 
+    // PREZZO SUGGERITO PER CANALE (B2C / B2B / Privato) — su costo produzione, markup KB
+    H+='<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:11px;overflow:hidden;margin-top:10px">';
+    H+='<div style="padding:9px 13px;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase">🏢 Prezzo suggerito per canale</div>';
+    [{l:'🟢 B2C',sub:'retail',mk:3,min:65,c:'#34d399'},
+     {l:'🔵 B2B',sub:'rivenditore',mk:2.3,min:55,c:'#60a5fa'},
+     {l:'🟣 Privato',sub:'su misura',mk:3,min:65,c:'#c084fc'}].forEach(function(ch){
+       var pr=calc.totalCost*ch.mk, mg=pr>0?((pr-calc.totalCost)/pr*100):0, ok=mg>=ch.min;
+       H+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 13px;border-bottom:1px solid var(--border)">'
+         +'<span style="font-size:11px;font-weight:700;color:'+ch.c+'">'+ch.l+' ×'+ch.mk+' <span style="font-weight:400;opacity:.55;font-size:9px">'+ch.sub+'</span></span>'
+         +'<span><b style="font-size:14px;font-weight:900;color:'+ch.c+'">€'+pr.toFixed(2)+'</b> <span class="qv-margin" style="font-size:9px;color:'+(ok?ch.c:'#ef4444')+'">marg.'+mg.toFixed(0)+'%'+(ok?'':' ⚠️<'+ch.min)+'</span></span>'
+       +'</div>';
+     });
+    H+='</div>';
+
     // PROFITABILITY
     H+='<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:11px;overflow:hidden">';
     H+='<div style="padding:9px 13px;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase">📈 Redditività</div>';
@@ -99696,6 +99710,12 @@ body.saas-active main {
           +field('_f_mk2','× Kit',inp.mk2||2.8,'0.1')
           +field('_f_mk3','× Stock',inp.mk3||2.2,'0.1')
         +'</div>'
+        +'<div style="font-size:9px;color:var(--text-muted,#888);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 6px">🏢 Markup per canale</div>'
+        +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">'
+          +field('_f_cb2c','× B2C',inp.cb2c||3,'0.1')
+          +field('_f_cb2b','× B2B',inp.cb2b||2.3,'0.1')
+          +field('_f_cpriv','× Privato',inp.cpriv||3,'0.1')
+        +'</div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
           +field('_f_disc','💸 Sconto %',inp.disc||0,'1')
           +'<div><label style="font-size:10px;color:var(--text-muted,#888);display:block;margin-bottom:3px">🧾 IVA</label>'
@@ -99958,6 +99978,7 @@ body.saas-active main {
       min:       g('_f_min',0),      mat_cost:g('_f_mat_cost',0),
       ship:      g('_f_ship',0),
       mk1:       g('_f_mk1',3.5),    mk2:     g('_f_mk2',2.8),    mk3:g('_f_mk3',2.2),
+      cb2c:      g('_f_cb2c',3),     cb2b:    g('_f_cb2b',2.3),   cpriv:g('_f_cpriv',3),
       disc:      g('_f_disc',0),     iva:     g('_f_iva',22),
     });
   }
@@ -100025,8 +100046,16 @@ body.saas-active main {
     var m2pct = p2>0?Math.round((p2-unitCost)/p2*100):0;
     var m3pct = p3>0?Math.round((p3-unitCost)/p3*100):0;
 
+    /* Prezzo per canale (B2C/B2B/Privato) — markup KB, soglie margine min */
+    var cb2c = g('_f_cb2c', 3), cb2b = g('_f_cb2b', 2.3), cpriv = g('_f_cpriv', 3);
+    var pB2C=applyDisc(unitCost*cb2c), pB2B=applyDisc(unitCost*cb2b), pPriv=applyDisc(unitCost*cpriv);
+    var mgB2C=pB2C>0?Math.round((pB2C-unitCost)/pB2C*100):0;
+    var mgB2B=pB2B>0?Math.round((pB2B-unitCost)/pB2B*100):0;
+    var mgPriv=pPriv>0?Math.round((pPriv-unitCost)/pPriv*100):0;
+
     return {depr,energy,mainC,laborC,machC,matCost,pack,ship,extraTotal,ovhC,ovhPct,
             unitCost,totalCost,p1,p2,p3,m1pct,m2pct,m3pct,qty,disc,iva,
+            cb2c,cb2b,cpriv,pB2C,pB2B,pPriv,mgB2C,mgB2B,mgPriv,
             totalMin,jobMin,setupMin,cleanMin,depr,energy,totalH,mk1,mk2,mk3};
   }
 
@@ -100098,6 +100127,25 @@ body.saas-active main {
             +'</div>'
             +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+tier.c+'">'+eu(tier.p)+'</div>'
               +'<div style="font-size:9px;color:'+tier.c+';opacity:.7">marg.'+tier.pct+'%'+(r.qty>1?' · tot '+eu(tier.p*r.qty):'')+'</div>'
+            +'</div></div>';
+        }).join('')
+      +'</div>'
+
+      /* Prezzo per canale B2C/B2B/Privato */
+      +'<div style="margin:10px 0">'
+        +'<div style="font-size:10px;color:var(--text-muted,#888);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">🏢 Prezzo per canale</div>'
+        +[
+          {l:'🟢 B2C',sub:'retail',p:r.pB2C,pct:r.mgB2C,mk:r.cb2c,min:65,c:'#34d399'},
+          {l:'🔵 B2B',sub:'rivenditore',p:r.pB2B,pct:r.mgB2B,mk:r.cb2b,min:55,c:'#60a5fa'},
+          {l:'🟣 Privato',sub:'su misura',p:r.pPriv,pct:r.mgPriv,mk:r.cpriv,min:65,c:'#c084fc'},
+        ].map(function(ch){
+          var ok=ch.pct>=ch.min;
+          return '<div style="background:'+ch.c+'12;border:1px solid '+ch.c+'30;border-radius:8px;padding:8px 10px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between">'
+            +'<div><div style="font-size:11px;font-weight:700;color:'+ch.c+'">'+ch.l+' ×'+ch.mk+' <span style="font-size:9px;font-weight:400;opacity:.6">'+ch.sub+'</span></div>'
+              +(r.iva>0?'<div style="font-size:9px;color:#555">IVA '+r.iva+'%: '+eu(+(ch.p*(1+r.iva/100)).toFixed(2))+'</div>':'')
+            +'</div>'
+            +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+ch.c+'">'+eu(ch.p)+'</div>'
+              +'<div style="font-size:9px;color:'+(ok?ch.c:'#ef4444')+';opacity:.85">marg.'+ch.pct+'%'+(ok?'':' ⚠️<'+ch.min)+(r.qty>1?' · tot '+eu(ch.p*r.qty):'')+'</div>'
             +'</div></div>';
         }).join('')
       +'</div>'
@@ -110275,7 +110323,7 @@ const UVOmni = {
     speedFlat:90,                                   // cm²/min (UV desktop reale ~60-150; pro DTF 420+)
     machineRate:0.06, laborRate:0.30, designFee:15, overheadPct:0, // €/min, €/min (KB €18/h), una tantum, % costi fissi (default 0 = opt-in, nessun rincaro automatico)
     setupMin:5, handlingMin:0.5,                    // lavoro: setup UNA TANTUM per lotto + handling per pezzo (carico/scarico) — evita il gonfiaggio a quantità alte
-    mB2C:3, mB2B:2.3, mEtsy:3.5
+    mB2C:3, mB2B:2.3, mEtsy:3
   },
   cfg(){ try{ return Object.assign({},this.defaults,JSON.parse(localStorage.getItem(this._K)||'{}')); }catch(e){ return Object.assign({},this.defaults); } },
   saveCfg(c){ try{ localStorage.setItem(this._K, JSON.stringify(c)); }catch(e){} },
@@ -110360,7 +110408,7 @@ const UVOmni = {
       '<div class="uv-price-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+
         this._price('B2C ×'+this.cfg().mB2C, r.price.b2c, r.qty)+
         this._price('B2B ×'+this.cfg().mB2B, r.price.b2b, r.qty)+
-        this._price('Etsy ×'+this.cfg().mEtsy, r.price.etsy, r.qty)+
+        this._price('Privato ×'+this.cfg().mEtsy, r.price.etsy, r.qty)+
       '</div>';
   },
   _kpi(l,v,c,cls){ return '<div class="'+(cls||'')+'" style="background:var(--bg-card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px"><div style="font-size:10px;color:var(--text-dim);text-transform:uppercase;font-weight:700">'+l+'</div><div style="font-size:17px;font-weight:900;color:'+c+'">'+v+'</div></div>'; },
