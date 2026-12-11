@@ -91506,6 +91506,7 @@ function render(){
         +'<div class="p3-fg"><label class="p3-fl">👤 HANDLING /pz (min)</label><input class="p3-fc acc" id="p3d-lm" type="number" step="1" value="5" oninput="Print3DQuoter.calc()"><div class="p3-ht">Rimozione + pulizia + QC</div></div>'
         +'<div class="p3-fg"><label class="p3-fl">🧩 SETUP lotto (min)</label><input class="p3-fc" id="p3d-setup" type="number" step="1" value="5" oninput="Print3DQuoter.calc()"><div class="p3-ht">Slicing/file · una tantum, diviso per qtà</div></div>'
         +'<div class="p3-fg"><label class="p3-fl">💶 €/h MANODOPERA</label><input class="p3-fc" id="p3d-lr" type="number" step="1" value="18" oninput="Print3DQuoter.calc()"></div>'
+        +'<div class="p3-fg"><label class="p3-fl">♻️ SCARTO/RISTAMPE %</label><input class="p3-fc" id="p3d-scrap" type="number" step="1" value="5" oninput="Print3DQuoter.calc()"><div class="p3-ht">Buffer stampe fallite (materiale+tempo)</div></div>'
         +'<div class="p3-fg"><label class="p3-fl">🏢 COSTI FISSI %</label><input class="p3-fc" id="p3d-ovh" type="number" step="1" value="0" oninput="Print3DQuoter.calc()"><div class="p3-ht">Opt-in · 0 = off</div></div>'
       +'</div>'
       +'<div style="background:var(--bg-card2);border-radius:var(--radius-sm);padding:10px;margin-top:8px;border:1px solid var(--border)">'
@@ -91539,7 +91540,15 @@ function render(){
         +'<div><label style="font-size:9px;color:var(--primary);display:block;margin-bottom:3px;font-weight:700">× SERIE<br><span style="opacity:.6;font-weight:400">6–30 pz</span></label><input class="p3-fc" id="p3d-m2" type="number" step="0.1" value="2.8" oninput="Print3DQuoter.calc()" style="font-size:16px;font-weight:900;color:var(--primary);text-align:center;padding:7px 4px"></div>'
         +'<div><label style="font-size:9px;color:var(--orange);display:block;margin-bottom:3px;font-weight:700">× STOCK<br><span style="opacity:.6;font-weight:400">30+ pz</span></label><input class="p3-fc" id="p3d-m3" type="number" step="0.1" value="2.2" oninput="Print3DQuoter.calc()" style="font-size:16px;font-weight:900;color:var(--orange);text-align:center;padding:7px 4px"></div>'
       +'</div>'
+      +'<div style="font-size:9px;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Sconto automatico per quantità</div>'
       +'<div id="p3d-tiers"><div style="color:var(--text-dim);text-align:center;padding:16px;font-size:11px">Inserisci i dati per vedere i prezzi</div></div>'
+      +'<div class="p3-ct c" style="margin-top:16px">🏢 PREZZO PER CANALE</div>'
+      +'<div class="p3-g3" style="margin-bottom:10px">'
+        +'<div><label style="font-size:9px;color:#34d399;display:block;margin-bottom:3px;font-weight:700">× B2C<br><span style="opacity:.6;font-weight:400">retail</span></label><input class="p3-fc" id="p3d-cb2c" type="number" step="0.1" value="3" oninput="Print3DQuoter.calc()" style="font-size:16px;font-weight:900;color:#34d399;text-align:center;padding:7px 4px"></div>'
+        +'<div><label style="font-size:9px;color:#60a5fa;display:block;margin-bottom:3px;font-weight:700">× B2B<br><span style="opacity:.6;font-weight:400">rivenditore</span></label><input class="p3-fc" id="p3d-cb2b" type="number" step="0.1" value="2.3" oninput="Print3DQuoter.calc()" style="font-size:16px;font-weight:900;color:#60a5fa;text-align:center;padding:7px 4px"></div>'
+        +'<div><label style="font-size:9px;color:#c084fc;display:block;margin-bottom:3px;font-weight:700">× PRIVATO<br><span style="opacity:.6;font-weight:400">su misura</span></label><input class="p3-fc" id="p3d-cpriv" type="number" step="0.1" value="3" oninput="Print3DQuoter.calc()" style="font-size:16px;font-weight:900;color:#c084fc;text-align:center;padding:7px 4px"></div>'
+      +'</div>'
+      +'<div id="p3d-channels"></div>'
       +'<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
         +'<label style="font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:4px"><span>Margine minimo target</span><span id="p3d-ml" style="color:var(--green);font-weight:700">40%</span></label>'
         +'<input type="range" id="p3d-margin" min="10" max="80" step="5" value="40" oninput="Print3DQuoter.updML();Print3DQuoter.calc()" style="width:100%;accent-color:var(--green)">'
@@ -91650,7 +91659,10 @@ function calc(){
   var labC=(lmin/60)*lhr + (setupMin/60*lhr)/qty;
   var extC=EXTRAS.reduce(function(a,e){return a+(parseFloat(e.c)||0);},0);
   var ovhPct=gv('p3d-ovh',0);
-  var baseC=matC+engC+depC+labC+extC;
+  // Scarto/ristampe: buffer sui costi fisici di stampa (materiale+energia+ammortamento), non sul lavoro già fatto
+  var scrapPct=gv('p3d-scrap',5);
+  var scrapC=(matC+engC+depC)*(scrapPct>0?scrapPct:0)/100;
+  var baseC=matC+engC+depC+labC+extC+scrapC;
   var ovhC=baseC*(ovhPct>0?ovhPct:0)/100;
   var total=baseC+ovhC;
   COST=total;PRICES={p1:total*m1,p2:total*m2,p3:total*m3};
@@ -91666,6 +91678,7 @@ function calc(){
         {l:'👤 Lavoro ('+lmin+' min/pz + setup '+setupMin+'min÷'+qty+')', v:labC,c:'var(--green)'},
       ];
       if(extC>0)rows.push({l:'✨ Extra ('+EXTRAS.length+')',v:extC,c:'#f472b6'});
+      if(scrapC>0)rows.push({l:'♻️ Scarto/ristampe ('+scrapPct+'%)',v:scrapC,c:'#fbbf24'});
       if(ovhC>0)rows.push({l:'🏢 Costi fissi ('+ovhPct+'%)',v:ovhC,c:'#f59e0b'});
       bk.innerHTML=rows.map(function(r){
         return '<div class="p3-bkr"><span style="color:var(--text-muted)">'+r.l+'</span><span style="font-weight:700;font-size:12px;color:'+r.c+'">'+eur(r.v)+'</span></div>';
@@ -91692,6 +91705,36 @@ function calc(){
             +'<div style="font-size:10px;color:#475569;margin-top:2px">×'+t.m+' · Margine <span style="color:'+(ok?'var(--green)':'var(--red)')+'">'+mg.toFixed(0)+'%'+(ok?' ✓':' ⚠️')+'</span>'
               +(DISC>0?' · Sconto '+DISC+'%':'')
             +'</div>'
+          +'</div>'
+          +'<div style="text-align:right">'
+            +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pFinal)+'</div>'
+            +'<div style="font-size:10px;color:#64748b">'+(IVA_ON?'IVA incl.':'netto')+' · ×'+qty+': '+eur(pFinal*qty)+'</div>'
+          +'</div>'
+          +'</div>';
+      }).join('');
+    }
+  }
+
+  // ── Prezzo per CANALE (B2C / B2B / Privato) — markup KB, soglie margine min ──
+  var cc=el('p3d-channels');
+  if(cc){
+    if(total<=0){cc.innerHTML='';}
+    else{
+      var dsc=DISC/100;
+      var cb2c=gv('p3d-cb2c',3),cb2b=gv('p3d-cb2b',2.3),cpriv=gv('p3d-cpriv',3);
+      cc.innerHTML=[
+        {l:'🟢 B2C',sub:'retail',mult:cb2c,min:65,col:'#34d399',bc:'#34d399'},
+        {l:'🔵 B2B',sub:'rivenditore',mult:cb2b,min:55,col:'#60a5fa',bc:'#60a5fa'},
+        {l:'🟣 PRIVATO',sub:'su misura',mult:cpriv,min:65,col:'#c084fc',bc:'#c084fc'},
+      ].map(function(t){
+        var p=total*t.mult;
+        var mg=p>0?((p-total)/p*100):0, ok=mg>=t.min;
+        var pAfterDisc=p*(1-dsc);
+        var pFinal=IVA_ON?pAfterDisc*1.22:pAfterDisc;
+        return '<div class="p3-tier" style="border-color:'+t.bc+'40;background:#0a1520">'
+          +'<div style="flex:1">'
+            +'<div style="font-size:11px;font-weight:700;color:'+t.col+'">'+t.l+' <span style="font-size:9px;font-weight:400;opacity:.6">'+t.sub+'</span></div>'
+            +'<div style="font-size:10px;color:#475569;margin-top:2px">×'+t.mult+' · Margine <span style="color:'+(ok?'var(--green)':'var(--red)')+'">'+mg.toFixed(0)+'%'+(ok?' ✓':' ⚠️ <'+t.min+'%')+'</span>'+(DISC>0?' · Sconto '+DISC+'%':'')+'</div>'
           +'</div>'
           +'<div style="text-align:right">'
             +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pFinal)+'</div>'
