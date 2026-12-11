@@ -45067,6 +45067,9 @@ const Wizard={
   shouldShow(){return!localStorage.getItem(this._KEY);},
   start(){
     if(!this.shouldShow())return;
+    // Non avviare il wizard sopra il gate di autenticazione (setup/login primo avvio):
+    // altrimenti su mobile le due schermate si sovrappongono. Riparte dopo il login.
+    if(document.getElementById('ia-gate'))return;
     const ov=document.getElementById('wizard-overlay');
     if(ov){ov.style.display='block';document.body.style.overflow='hidden';}
     this._step=1;this.render();
@@ -107523,6 +107526,8 @@ function login(user,remember){
   var exp=remember?(Date.now()+30*864e5):(Date.now()+8*36e5);
   var s={id:user.id,username:user.username,role:user.role,ts:now(),exp:exp};
   setSession(s); logAdd(user.username,'login'); hideGate();
+  // Avvia il wizard di benvenuto SOLO dopo il login, non sopra il gate (fix sovrapposizione mobile)
+  setTimeout(function(){ try{ if(typeof Wizard!=='undefined' && Wizard.start) Wizard.start(); }catch(e){} }, 450);
 }
 
 /* ═══════════ FLOATING PILL ═══════════ */
