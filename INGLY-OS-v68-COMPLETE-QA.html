@@ -65745,7 +65745,7 @@ var ApparelQuoter = (function () {
     H+='<div style="display:flex;gap:7px;flex-wrap:wrap">';
     H+='<button onclick="ApparelQuoter.addFromCatalog()" style="padding:6px 13px;background:rgba(99,102,241,.12);color:#818cf8;border:1.5px solid rgba(99,102,241,.3);border-radius:8px;cursor:pointer;font-size:12px;font-weight:700">📦 Da catalogo</button>';
     H+='<button onclick="ApparelQuoter.addGadget()" title="Aggiungi gadget/accessorio dal magazzino" style="padding:6px 13px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text-muted)">🧩 Gadget magazzino</button>';
-    H+='<button onclick="ApparelQuoter.add3D()" title="Aggiungi pezzo stampato in 3D (costo da Smart Quote 3D)" style="padding:6px 13px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text-muted)">🧊 Pezzo 3D</button>';
+    H+='<button onclick="ApparelQuoter.add3D()" title="Aggiungi pezzo stampato in 3D — mini-quoter integrato (grammi · ore · €/kg)" style="padding:6px 13px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text-muted)">🧊 Pezzo 3D</button>';
     H+='<button onclick="ApparelQuoter.addLine()" style="padding:6px 14px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:12px;font-weight:800">+ Riga</button>';
     H+='</div></div>';
 
@@ -66401,10 +66401,55 @@ var ApparelQuoter = (function () {
     store(SK,qs); _view='editor'; render();
     if(typeof toast!=='undefined')toast((src==='3d'?'🧊 ':'📦 ')+name+' aggiunto','success');
   }
+  // ── Mini-quoter 3D integrato (modale): stessa formula di Smart Quote 3D ──
+  function _cost3Dmini(g,h,kg,lm){
+    var kwh=0.28,watt=150,mc=400,lh=2000,lhr=18; // energia/ammortamento/lavoro: default KB 3D
+    g=Math.max(0,+g||0);h=Math.max(0,+h||0);kg=Math.max(0,+kg||0);lm=Math.max(0,+lm||0);
+    var matC=(g/1000)*kg, engC=(watt/1000)*h*kwh, depC=lh>0?(mc/lh)*h:0, labC=(lm/60)*lhr;
+    var scrapC=(matC+engC+depC)*0.05;
+    return +(matC+engC+depC+labC+scrapC).toFixed(2);
+  }
+  function _read3DMini(){
+    return _cost3Dmini((document.getElementById('aq-3d-g')||{}).value,(document.getElementById('aq-3d-h')||{}).value,
+      (document.getElementById('aq-3d-kg')||{}).value,(document.getElementById('aq-3d-lm')||{}).value);
+  }
+  function _upd3DMini(){ var e=document.getElementById('aq-3d-cost'); if(e)e.textContent='€'+_read3DMini().toFixed(2); }
+  function _confirm3DMini(){
+    var c=_read3DMini(); var nm=(document.getElementById('aq-3d-name')||{}).value||'Pezzo 3D stampato';
+    var p=document.getElementById('aq-3d-picker'); if(p)p.remove();
+    _pushComponent(nm, c, '3d');
+  }
   function add3D(){
-    var c=0; try{ if(typeof Print3DQuoter!=='undefined'&&Print3DQuoter.lastCost) c=+Print3DQuoter.lastCost()||0; }catch(e){}
-    if(!c && typeof toast!=='undefined') toast('Apri prima Smart Quote 3D e calcola un pezzo','info');
-    _pushComponent('Pezzo 3D stampato', c, '3d');
+    if(!_editId){ if(typeof toast!=='undefined')toast('Apri prima un preventivo','warning'); return; }
+    var existing=document.getElementById('aq-3d-picker'); if(existing)existing.remove();
+    var ov=document.createElement('div'); ov.id='aq-3d-picker';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};
+    function fld(lbl,id,val,step){
+      return '<div><label style="display:block;font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px">'+lbl+'</label>'+
+        '<input id="'+id+'" type="number" step="'+step+'" min="0" value="'+val+'" oninput="ApparelQuoter._upd3DMini()" style="width:100%;padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;text-align:right"></div>';
+    }
+    ov.innerHTML='<div style="background:var(--bg-card);border-radius:14px;width:min(420px,100%);border:1px solid var(--border2)" onclick="event.stopPropagation()">'
+      +'<div style="padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:18px">🧊</span><span style="flex:1;font-size:14px;font-weight:800;color:var(--text)">Mini-quoter pezzo 3D</span>'
+        +'<button onclick="var p=document.getElementById(\'aq-3d-picker\');if(p)p.remove()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px">✕</button>'
+      +'</div>'
+      +'<div style="padding:16px">'
+        +'<div style="margin-bottom:10px"><label style="display:block;font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px">Nome pezzo</label>'
+          +'<input id="aq-3d-name" value="Pezzo 3D stampato" style="width:100%;padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;font-weight:700"></div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+          +fld('Materiale €/kg','aq-3d-kg',24,'0.5')+fld('Grammi (g)','aq-3d-g',20,'0.1')
+          +fld('Ore stampa','aq-3d-h',1,'0.1')+fld('Min lavoro','aq-3d-lm',3,'0.5')
+        +'</div>'
+        +'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">'
+          +'<span style="font-size:12px;color:var(--text-muted)">Costo/pz calcolato: <span id="aq-3d-cost" style="font-weight:800;color:#22d3ee;font-size:15px">€0.00</span></span>'
+          +'<button onclick="ApparelQuoter._confirm3DMini()" style="padding:9px 16px;background:var(--primary);border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:13px;font-weight:700">Aggiungi al preventivo</button>'
+        +'</div>'
+        +'<div style="font-size:10px;color:var(--text-dim);margin-top:10px;line-height:1.5">Formula KB: materiale + energia + ammortamento macchina + lavoro + scarto 5%. Il costo diventa il costo/pz della riga (margine applicato come le altre voci).</div>'
+      +'</div>'
+    +'</div>';
+    document.body.appendChild(ov);
+    _upd3DMini();
   }
   function addGadget(){
     if(!_editId){ if(typeof toast!=='undefined')toast('Apri prima un preventivo','warning'); return; }
@@ -66599,7 +66644,7 @@ var ApparelQuoter = (function () {
     render,newQuote,editQuote,goBack,goProducts,goStock,goSettings,_setMachine,
     dupQ,delQ,sf,addLine,sl,rl,setQty,addFromCatalog,_useP,_setProdFilter,
     openProdModal,_saveP,_delP,openStockModal,_saveSt,openCatalogPicker,
-    addGadget,add3D,_useInv,openInvPicker,
+    addGadget,add3D,_useInv,openInvPicker,_upd3DMini,_confirm3DMini,
     _stc,_sqd,_applyS,genPDF,exportCSV,
   };
 })();
@@ -99565,7 +99610,14 @@ body.saas-active main {
       }
     }catch(e){}
   }
-  function cost3D(){ try{ return (typeof Print3DQuoter!=='undefined' && Print3DQuoter.lastCost)?(+Print3DQuoter.lastCost()||0):0; }catch(e){ return 0; } }
+  // costo/pz di un pezzo stampato in 3D — mini-quoter inline, stessa formula di Smart Quote 3D (default macchina/energia KB)
+  function cost3Dmini(b){
+    var kwh=0.28, watt=150, mc=400, lh=2000, lhr=18;
+    var g=Math.max(0,parseFloat(b.g)||0), h=Math.max(0,parseFloat(b.h)||0), kg=Math.max(0,parseFloat(b.kg)||0), lm=Math.max(0,parseFloat(b.lmin)||0);
+    var matC=(g/1000)*kg, engC=(watt/1000)*h*kwh, depC=lh>0?(mc/lh)*h:0, labC=(lm/60)*lhr;
+    var scrapC=(matC+engC+depC)*0.05;
+    return +(matC+engC+depC+labC+scrapC).toFixed(2);
+  }
 
   function allMachines() {
     return BUILT_IN.concat(getCustom()).filter(function(m){ return !m.archived; });
@@ -99895,8 +99947,33 @@ body.saas-active main {
       box.innerHTML = '<div style="font-size:11px;color:var(--text-muted,#666);padding:4px 2px">Nessun componente. Aggiungi gadget dal magazzino, un pezzo stampato in 3D o una voce manuale.</div>';
       return;
     }
+    function f3(lbl,bf,val,def,i,step){
+      return '<div><label style="display:block;font-size:9px;color:var(--text-muted,#888);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px">'+lbl+'</label>'+
+        '<input data-bi="'+i+'" data-bf="'+bf+'" type="number" step="'+step+'" min="0" value="'+(val!=null?val:def)+'" class="_cm_b3d" style="width:100%;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px;text-align:right"></div>';
+    }
     box.innerHTML = B.map(function(b,i){
-      var ic = b.src==='inv'?'📦':(b.src==='3d'?'🧊':'✏️');
+      // ── Pezzo 3D: mini-quoter inline (card) ──
+      if (b.src==='3d') {
+        var c3=(parseFloat(b.cost)||0).toFixed(2), l3=((parseFloat(b.cost)||0)*(parseFloat(b.q)||0)).toFixed(2);
+        return '<div style="border:1px solid #22d3ee35;border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg-card2,#18181f)">'
+          +'<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">'
+            +'<span style="font-size:13px">🧊</span>'
+            +'<input data-bi="'+i+'" data-bf="name" value="'+(b.name||'').replace(/"/g,'&quot;')+'" class="_cm_b3d" style="flex:1;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:12px;font-weight:700">'
+            +'<button data-bi="'+i+'" class="_cm_bun_del" title="Rimuovi" style="padding:5px 8px;background:#ef444420;border:1px solid #ef444440;border-radius:6px;color:#ef4444;cursor:pointer;font-size:12px;line-height:1">✕</button>'
+          +'</div>'
+          +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'
+            +f3('Mat. €/kg','kg',b.kg,24,i,'0.5')
+            +f3('Grammi','g',b.g,0,i,'0.1')
+            +f3('Ore stampa','h',b.h,0,i,'0.1')
+            +f3('Min lavoro','lmin',b.lmin,0,i,'0.5')
+          +'</div>'
+          +'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#2a2a35);gap:8px;flex-wrap:wrap">'
+            +'<span style="font-size:10px;color:var(--text-muted,#888)">Costo/pz 3D: <span id="_cm_b3d_cost_'+i+'" style="font-weight:800;color:#22d3ee;font-size:12px">€'+c3+'</span></span>'
+            +'<span style="font-size:11px;color:var(--text-muted,#888);display:flex;align-items:center;gap:4px">×<input data-bi="'+i+'" data-bf="q" type="number" step="1" min="0" value="'+(parseFloat(b.q)||0)+'" class="_cm_b3d" title="Q.tà per pezzo" style="width:46px;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px;text-align:right"> = <span id="_cm_b3d_line_'+i+'" style="font-weight:800;color:var(--text,#e8e8f0);font-size:12px">€'+l3+'</span></span>'
+          +'</div>'
+        +'</div>';
+      }
+      var ic = b.src==='inv'?'📦':'✏️';
       var nameCell;
       if (b.src==='inv') {
         var opts='<option value="">— scegli articolo —</option>'+_invItems.map(function(it){
@@ -99904,9 +99981,6 @@ body.saas-active main {
           return '<option value="'+it.id+'"'+(String(it.id)===String(b.invId)?' selected':'')+'>'+((it.name||it.nome||'Articolo')+' · €'+cp)+'</option>';
         }).join('');
         nameCell='<select data-bi="'+i+'" class="_cm_bun_sel" style="flex:2;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px">'+opts+'</select>';
-      } else if (b.src==='3d') {
-        nameCell='<input data-bi="'+i+'" data-bf="name" value="'+(b.name||'').replace(/"/g,'&quot;')+'" class="_cm_bun_inp" style="flex:2;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px">'
-          +'<button data-bi="'+i+'" class="_cm_bun_imp" title="Reimporta costo da Smart Quote 3D" style="padding:5px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;cursor:pointer;color:var(--text,#e8e8f0);font-size:12px">↻</button>';
       } else {
         nameCell='<input data-bi="'+i+'" data-bf="name" value="'+(b.name||'').replace(/"/g,'&quot;')+'" class="_cm_bun_inp" style="flex:2;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px">';
       }
@@ -99940,13 +100014,16 @@ body.saas-active main {
         renderBundle(el); recalcFromDOM(el);
       };
     });
-    box.querySelectorAll('._cm_bun_imp').forEach(function(btn){
-      btn.onclick = function(){
-        var bi=parseInt(this.dataset.bi); var arr=getBundle(_selId); var c=cost3D();
-        if (!c){ tt('Nessun calcolo 3D disponibile: apri Smart Quote 3D','info'); return; }
-        arr[bi].cost=+c.toFixed(2); saveBundle(_selId, arr);
-        tt('Costo 3D importato: '+eu(c),'success');
-        renderBundle(el); recalcFromDOM(el);
+    box.querySelectorAll('._cm_b3d').forEach(function(inp){
+      inp.oninput = function(){
+        var bi=parseInt(this.dataset.bi), bf=this.dataset.bf; var arr=getBundle(_selId);
+        arr[bi][bf] = bf==='name' ? this.value : (parseFloat(this.value)||0);
+        if (bf!=='name') arr[bi].cost = cost3Dmini(arr[bi]);
+        saveBundle(_selId, arr);
+        // aggiorna solo i valori calcolati (niente re-render: l'input non perde il focus)
+        var ce=box.querySelector('#_cm_b3d_cost_'+bi); if(ce)ce.textContent='€'+(parseFloat(arr[bi].cost)||0).toFixed(2);
+        var le=box.querySelector('#_cm_b3d_line_'+bi); if(le)le.textContent='€'+((parseFloat(arr[bi].cost)||0)*(parseFloat(arr[bi].q)||0)).toFixed(2);
+        recalcFromDOM(el);
       };
     });
     box.querySelectorAll('._cm_bun_del').forEach(function(btn){
@@ -100102,7 +100179,7 @@ body.saas-active main {
     var bInv = el.querySelector('#_cm_bun_inv');
     if (bInv) bInv.onclick = function(){ var a=getBundle(_selId); a.push({src:'inv',invId:'',name:'',cost:0,q:1}); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
     var b3d = el.querySelector('#_cm_bun_3d');
-    if (b3d) b3d.onclick = function(){ var c=cost3D(); if(!c) tt('Apri prima Smart Quote 3D e calcola un pezzo, poi reimporta','info'); var a=getBundle(_selId); a.push({src:'3d',name:'Pezzo 3D stampato',cost:+c.toFixed(2),q:1}); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
+    if (b3d) b3d.onclick = function(){ var a=getBundle(_selId); var b={src:'3d',name:'Pezzo 3D stampato',kg:24,g:20,h:1,lmin:3,q:1}; b.cost=cost3Dmini(b); a.push(b); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
     var bMan = el.querySelector('#_cm_bun_man');
     if (bMan) bMan.onclick = function(){ var a=getBundle(_selId); a.push({src:'man',name:'Accessorio',cost:0,q:1}); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
 
@@ -110698,9 +110775,10 @@ const UVOmni = {
   addBundle(src){
     this._bundle=this._bundle||[];
     if(src==='3d'){
-      var c3d=(typeof Print3DQuoter!=='undefined' && Print3DQuoter.lastCost)?Print3DQuoter.lastCost():0;
-      if(!c3d && typeof toast!=='undefined') toast('Apri prima Smart Quote 3D e calcola un pezzo, poi reimporta','info');
-      this._bundle.push({src:'3d',name:'Pezzo 3D stampato',cost:+c3d.toFixed(2),q:1});
+      // mini-quoter 3D integrato: costo/pz calcolato in loco (materiale+energia+ammortamento+lavoro+scarto), nessuna dipendenza da Smart Quote 3D
+      var b3={src:'3d',name:'Pezzo 3D stampato',kg:24,g:20,h:1,lmin:3,q:1};
+      b3.cost=this._cost3Dmini(b3);
+      this._bundle.push(b3);
     } else if(src==='inv'){
       this._bundle.push({src:'inv',invId:'',name:'',cost:0,q:1});
     } else {
@@ -110717,19 +110795,58 @@ const UVOmni = {
     if(it){ b.name=it.name||it.nome||'Articolo'; b.cost=+(it.costPrice||it.cost||0); }
     this._renderBundle(); this.recalc();
   },
-  import3D(i){
+  // costo/pz di un pezzo stampato in 3D — stessa formula di Smart Quote 3D (default macchina/energia KB)
+  _cost3Dmini(b){
+    var kwh=0.28, watt=150, mc=400, lh=2000, lhr=18; // energia/ammortamento/lavoro: default KB 3D
+    var g=Math.max(0,+b.g||0), h=Math.max(0,+b.h||0), kg=Math.max(0,+b.kg||0), lm=Math.max(0,+b.lmin||0);
+    var matC=(g/1000)*kg;              // materiale: grammi/1000 × €/kg
+    var engC=(watt/1000)*h*kwh;        // energia: kW × ore × €/kWh
+    var depC=lh>0?(mc/lh)*h:0;         // ammortamento macchina: costo/vita-ore × ore
+    var labC=(lm/60)*lhr;              // lavoro: minuti × €/h
+    var scrapC=(matC+engC+depC)*0.05;  // scarto/ristampe 5% sui costi fisici
+    return +(matC+engC+depC+labC+scrapC).toFixed(2);
+  },
+  up3D(i,k,v){
     var b=this._bundle[i]; if(!b)return;
-    var c3d=(typeof Print3DQuoter!=='undefined' && Print3DQuoter.lastCost)?Print3DQuoter.lastCost():0;
-    if(!c3d){ if(typeof toast!=='undefined') toast('Nessun calcolo 3D disponibile: apri Smart Quote 3D','info'); return; }
-    b.cost=+c3d.toFixed(2); if(typeof toast!=='undefined') toast('Costo 3D importato: €'+c3d.toFixed(2),'success');
-    this._renderBundle(); this.recalc();
+    b[k]=(k==='name')?v:Math.max(0,+v||0);
+    if(k!=='name') b.cost=this._cost3Dmini(b);
+    // aggiorna solo i valori calcolati (niente re-render: l'input non perde il focus)
+    var ce=document.getElementById('uv-b3d-cost-'+i); if(ce)ce.textContent='€'+(+b.cost||0).toFixed(2);
+    var le=document.getElementById('uv-b3d-line-'+i); if(le)le.textContent='€'+((+b.q||0)*(+b.cost||0)).toFixed(2);
+    this.recalc();
   },
   _renderBundle(){
     var host=document.getElementById('uv-bundle-list'); if(!host) return;
     var self=this; var B=this._bundle||[];
     if(!B.length){ host.innerHTML='<div style="font-size:11px;color:var(--text-dim);padding:4px 0">Nessun componente. Aggiungi gadget dal magazzino, un pezzo stampato in 3D o una voce manuale.</div>'; return; }
+    // campo numerico etichettato del mini-quoter 3D
+    function f3(lbl,k,val,def,i,step){
+      return '<div><label style="display:block;font-size:9px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px">'+lbl+'</label>'+
+        '<input class="form-control" type="number" step="'+step+'" min="0" value="'+(val!=null?val:def)+'" oninput="UVOmni.up3D('+i+',\''+k+'\',this.value)" style="height:30px;font-size:11px;text-align:right;width:100%"></div>';
+    }
     host.innerHTML=B.map(function(b,i){
-      var ic=b.src==='inv'?'📦':(b.src==='3d'?'🧊':'✏️');
+      // ── Pezzo 3D: mini-quoter inline (card) ──
+      if(b.src==='3d'){
+        var c3=(+b.cost||0).toFixed(2), l3=((+b.q||0)*(+b.cost||0)).toFixed(2);
+        return '<div style="border:1px solid #22d3ee35;border-radius:10px;padding:10px;margin-bottom:8px;background:var(--bg-card2)">'+
+          '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">'+
+            '<span style="font-size:13px">🧊</span>'+
+            '<input class="form-control" value="'+(b.name||'').replace(/"/g,'&quot;')+'" oninput="UVOmni.up3D('+i+',\'name\',this.value)" style="height:30px;font-size:12px;font-weight:700;flex:1">'+
+            '<button onclick="UVOmni.rmBundle('+i+')" title="Rimuovi" style="height:30px;padding:0 8px;background:transparent;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--red);font-size:11px">✕</button>'+
+          '</div>'+
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">'+
+            f3('Mat. €/kg','kg',b.kg,24,i,'0.5')+
+            f3('Grammi','g',b.g,0,i,'0.1')+
+            f3('Ore stampa','h',b.h,0,i,'0.1')+
+            f3('Min lavoro','lmin',b.lmin,0,i,'0.5')+
+          '</div>'+
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);gap:8px;flex-wrap:wrap">'+
+            '<span style="font-size:10px;color:var(--text-dim)">Costo/pz 3D: <span id="uv-b3d-cost-'+i+'" style="font-weight:800;color:#22d3ee;font-size:12px">€'+c3+'</span></span>'+
+            '<span style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px">×<input class="form-control" type="number" step="1" min="0" value="'+(+b.q||0)+'" oninput="UVOmni.up3D('+i+',\'q\',this.value)" title="Q.tà per pezzo UV" style="height:28px;width:46px;font-size:11px;text-align:right"> = <span id="uv-b3d-line-'+i+'" style="font-weight:800;color:var(--text);font-size:12px">€'+l3+'</span></span>'+
+          '</div>'+
+        '</div>';
+      }
+      var ic=b.src==='inv'?'📦':'✏️';
       var nameCell;
       if(b.src==='inv'){
         var opts='<option value="">— scegli articolo —</option>'+(self._inv||[]).map(function(it){
@@ -110737,9 +110854,6 @@ const UVOmni = {
           return '<option value="'+it.id+'"'+(String(it.id)===String(b.invId)?' selected':'')+'>'+((it.name||it.nome||'Articolo')+' · €'+cp)+'</option>';
         }).join('');
         nameCell='<select class="form-control" onchange="UVOmni.pickInv('+i+',this.value)" style="height:32px;font-size:11px;flex:2">'+opts+'</select>';
-      } else if(b.src==='3d'){
-        nameCell='<input class="form-control" value="'+(b.name||'').replace(/"/g,'&quot;')+'" oninput="UVOmni.upBundle('+i+',\'name\',this.value)" style="height:32px;font-size:11px;flex:2">'+
-                 '<button onclick="UVOmni.import3D('+i+')" title="Reimporta costo da Smart Quote 3D" style="height:32px;padding:0 8px;background:var(--bg-card3,var(--bg-card2));border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-size:12px">↻</button>';
       } else {
         nameCell='<input class="form-control" value="'+(b.name||'').replace(/"/g,'&quot;')+'" oninput="UVOmni.upBundle('+i+',\'name\',this.value)" style="height:32px;font-size:11px;flex:2">';
       }
