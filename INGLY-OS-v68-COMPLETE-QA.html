@@ -110503,8 +110503,8 @@ const UVOmni = {
     inkCMYK:0.13, inkWhite:0.13, inkVarnish:0.13, inkFluo:0.16,   // €/ml
     densFlat:0.012, densWhite:0.015, densVarnish:0.006, densRelief01:0.004, // ml/cm²
     speedFlat:90,                                   // cm²/min (UV desktop reale ~60-150; pro DTF 420+)
-    machineRate:0.06, laborRate:0.30, designFee:15, overheadPct:0, // €/min, €/min (KB €18/h), una tantum, % costi fissi (default 0 = opt-in, nessun rincaro automatico)
-    setupMin:5, handlingMin:0.5,                    // lavoro: setup UNA TANTUM per lotto + handling per pezzo (carico/scarico) — evita il gonfiaggio a quantità alte
+    machineRate:0.06, laborRate:0.30, designFee:0, overheadPct:0, // €/min, €/min (KB €18/h), design una tantum (default 0 = opt-in, si aggiunge solo per disegno NUOVO), % costi fissi
+    setupMin:5, handlingMin:0.3,                    // lavoro: setup UNA TANTUM per lotto + handling per pezzo (carico/scarico) — evita il gonfiaggio a quantità alte
     mB2C:3, mB2B:2.3, mEtsy:3
   },
   cfg(){ try{ return Object.assign({},this.defaults,JSON.parse(localStorage.getItem(this._K)||'{}')); }catch(e){ return Object.assign({},this.defaults); } },
@@ -110559,7 +110559,8 @@ const UVOmni = {
     var bundle=(this._bundle||[]).map(function(b){ var q=Math.max(0,+b.q||0), cst=Math.max(0,+b.cost||0); return {name:b.name||'Componente',src:b.src||'man',q:q,cost:cst,line:+(q*cst).toFixed(2)}; });
     var bundlePerPc=bundle.reduce(function(a,b){return a+b.line;},0);
     var unitCost=baseCost+overhead+bundlePerPc;
-    var jobCost=unitCost*qty + c.designFee + setupCost;            // design + setup: una tantum per lotto
+    var designFee=Math.max(0,this._n('uv-design',c.designFee)); // design NUOVO una tantum (0 se file fornito dal cliente)
+    var jobCost=unitCost*qty + designFee + setupCost;             // design + setup: una tantum per lotto
 
     var mk={b2c:c.mB2C,b2b:c.mB2B,etsy:c.mEtsy};
     var price={};
@@ -110568,7 +110569,7 @@ const UVOmni = {
     return {area:+area.toFixed(1),inkMl:+inkMl.toFixed(2),inkCost:+inkCost.toFixed(2),
       machine:+machine.toFixed(2),amort:+amort.toFixed(2),labor:+labor.toFixed(2),
       handlingMin:+handlingMin.toFixed(2),setupMin:+setupMin.toFixed(1),setupCost:+setupCost.toFixed(2),
-      substrate:+substrate.toFixed(2),design:c.designFee,tPrint:+tPrint.toFixed(1),tSource:tSource,qty:qty,
+      substrate:+substrate.toFixed(2),design:designFee,tPrint:+tPrint.toFixed(1),tSource:tSource,qty:qty,
       overhead:+overhead.toFixed(2),overheadPct:(+c.overheadPct||0),
       bundle:bundle,bundlePerPc:+bundlePerPc.toFixed(2),
       unitCost:+unitCost.toFixed(2),jobCost:+jobCost.toFixed(2),price:price,type:type,relMm:relMm};
@@ -110629,9 +110630,10 @@ const UVOmni = {
           this._field('Altezza rilievo (solo rilievo)','uv-relief',0.5,'0.1','mm')+
           this._field('Copertura colore','uv-cov',70,'5','%')+
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
-            this._field('Costo supporto / pz','uv-sub',1.5,'0.1','€')+
+            this._field('Costo supporto / pz','uv-sub',0.3,'0.1','€ · blank/transfer')+
             this._field('⏱️ Tempo stampa reale','uv-tmin',0,'0.1','min/pz · 0=auto')+
           '</div>'+
+          this._field('🎨 Design nuovo (una tantum)','uv-design',0,'1','€ · 0 se file dal cliente')+
           '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">'+
             '<label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="uv-white" onchange="UVOmni.recalc()"> Bianco di base</label>'+
             '<label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="uv-varnish" onchange="UVOmni.recalc()"> Vernice gloss</label>'+
