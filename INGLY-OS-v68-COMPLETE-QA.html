@@ -65608,9 +65608,11 @@ var ApparelQuoter = (function () {
     var vatPct   = parseFloat(q.vatPct!=null?q.vatPct:s.vatPct);
     var vatAmt   = q.vatMode==='included'?0: afterDisc*vatPct/100;
     var grand    = afterDisc+vatAmt;
+    var minOrderAdj = (grand>0 && grand<15) ? +(15-grand).toFixed(2) : 0; // minimo ordine €15 (KB)
+    grand += minOrderAdj;
     return {
       lines:calc, subtotal:totSub, gDiscAmt:totSub*gDisc, afterDisc,
-      vatAmt, grand, totalCost:totCost, profit:totProfit,
+      vatAmt, grand, minOrderAdj, totalCost:totCost, profit:totProfit+minOrderAdj,
       profitPct: afterDisc>0? totProfit/afterDisc*100:0,
     };
   }
@@ -65864,6 +65866,7 @@ var ApparelQuoter = (function () {
     H+=tr('Subtotale','€'+calc.subtotal.toFixed(2));
     if(calc.gDiscAmt>0) H+=tr('Sconto globale','-€'+calc.gDiscAmt.toFixed(2),false,'#22c55e');
     if(q.vatMode!=='included') H+=tr('IVA '+((q.vatPct!=null?q.vatPct:s.vatPct))+'%','€'+calc.vatAmt.toFixed(2));
+    if(calc.minOrderAdj>0) H+=tr('Adeguamento minimo ordine €15','+€'+calc.minOrderAdj.toFixed(2),false,'#f59e0b');
     H+='<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:linear-gradient(135deg,#ec489920,#db277720)">';
     H+='<span style="font-size:13px;font-weight:700;color:var(--text)">TOTALE</span>';
     H+='<span style="font-size:19px;font-weight:900;color:#ec4899">€'+calc.grand.toFixed(2)+'</span></div>';
@@ -91779,6 +91782,7 @@ function calc(){
         var mg=t.p>0?((t.p-total)/t.p*100):0,ok=mg>=minM;
         var pAfterDisc=t.p*(1-disc);
         var pFinal=IVA_ON?pAfterDisc*1.22:pAfterDisc;
+        var ordTot=pFinal*qty, minOrd=ordTot<15; if(minOrd)ordTot=15; var pShow=minOrd?ordTot/qty:pFinal; // minimo ordine €15 (KB)
         return '<div class="p3-tier" style="border-color:'+t.bc+'40;background:#0a1520">'
           +'<div style="flex:1">'
             +'<div style="font-size:11px;font-weight:700;color:'+t.col+'">'+t.l+' <span style="font-size:9px;font-weight:400;opacity:.6">'+t.sub+'</span></div>'
@@ -91787,8 +91791,8 @@ function calc(){
             +'</div>'
           +'</div>'
           +'<div style="text-align:right">'
-            +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pFinal)+'</div>'
-            +'<div style="font-size:10px;color:#64748b">'+(IVA_ON?'IVA incl.':'netto')+' · ×'+qty+': '+eur(pFinal*qty)+'</div>'
+            +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pShow)+'</div>'
+            +'<div style="font-size:10px;color:#64748b">'+(IVA_ON?'IVA incl.':'netto')+' · ×'+qty+': '+eur(ordTot)+(minOrd?' <span style="color:#fbbf24">· min €15</span>':'')+'</div>'
           +'</div>'
           +'</div>';
       }).join('');
@@ -91811,14 +91815,15 @@ function calc(){
         var mg=p>0?((p-total)/p*100):0, ok=mg>=t.min;
         var pAfterDisc=p*(1-dsc);
         var pFinal=IVA_ON?pAfterDisc*1.22:pAfterDisc;
+        var ordTot=pFinal*qty, minOrd=ordTot<15; if(minOrd)ordTot=15; var pShow=minOrd?ordTot/qty:pFinal; // minimo ordine €15 (KB)
         return '<div class="p3-tier" style="border-color:'+t.bc+'40;background:#0a1520">'
           +'<div style="flex:1">'
             +'<div style="font-size:11px;font-weight:700;color:'+t.col+'">'+t.l+' <span style="font-size:9px;font-weight:400;opacity:.6">'+t.sub+'</span></div>'
             +'<div style="font-size:10px;color:#475569;margin-top:2px">×'+t.mult+' · Margine <span style="color:'+(ok?'var(--green)':'var(--red)')+'">'+mg.toFixed(0)+'%'+(ok?' ✓':' ⚠️ <'+t.min+'%')+'</span>'+(DISC>0?' · Sconto '+DISC+'%':'')+'</div>'
           +'</div>'
           +'<div style="text-align:right">'
-            +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pFinal)+'</div>'
-            +'<div style="font-size:10px;color:#64748b">'+(IVA_ON?'IVA incl.':'netto')+' · ×'+qty+': '+eur(pFinal*qty)+'</div>'
+            +'<div style="font-size:20px;font-weight:900;color:#fff">'+eur(pShow)+'</div>'
+            +'<div style="font-size:10px;color:#64748b">'+(IVA_ON?'IVA incl.':'netto')+' · ×'+qty+': '+eur(ordTot)+(minOrd?' <span style="color:#fbbf24">· min €15</span>':'')+'</div>'
           +'</div>'
           +'</div>';
       }).join('');
@@ -100304,12 +100309,13 @@ body.saas-active main {
           {l:'🎒 Kit',p:r.p2,pct:r.m2pct,mk:r.mk2,c:'#10b981'},
           {l:'📦 Stock',p:r.p3,pct:r.m3pct,mk:r.mk3,c:'#6366f1'},
         ].map(function(tier){
+          var ordTot=tier.p*r.qty, minOrd=ordTot<15; if(minOrd)ordTot=15; var pShow=minOrd?ordTot/r.qty:tier.p; // minimo ordine €15 (KB)
           return '<div style="background:'+tier.c+'12;border:1px solid '+tier.c+'30;border-radius:8px;padding:8px 10px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between">'
             +'<div><div style="font-size:11px;font-weight:700;color:'+tier.c+'">'+tier.l+' ×'+tier.mk+'</div>'
-              +(r.iva>0?'<div style="font-size:9px;color:#555">IVA '+r.iva+'%: '+eu(+(tier.p*(1+r.iva/100)).toFixed(2))+'</div>':'')
+              +(r.iva>0?'<div style="font-size:9px;color:#555">IVA '+r.iva+'%: '+eu(+(pShow*(1+r.iva/100)).toFixed(2))+'</div>':'')
             +'</div>'
-            +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+tier.c+'">'+eu(tier.p)+'</div>'
-              +'<div style="font-size:9px;color:'+tier.c+';opacity:.7">marg.'+tier.pct+'%'+(r.qty>1?' · tot '+eu(tier.p*r.qty):'')+'</div>'
+            +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+tier.c+'">'+eu(pShow)+'</div>'
+              +'<div style="font-size:9px;color:'+tier.c+';opacity:.7">marg.'+tier.pct+'%'+(r.qty>1?' · tot '+eu(ordTot):'')+(minOrd?' · <span style="color:#fbbf24">min €15</span>':'')+'</div>'
             +'</div></div>';
         }).join('')
       +'</div>'
@@ -100323,12 +100329,13 @@ body.saas-active main {
           {l:'🟣 Privato',sub:'su misura',p:r.pPriv,pct:r.mgPriv,mk:r.cpriv,min:65,c:'#c084fc'},
         ].map(function(ch){
           var ok=ch.pct>=ch.min;
+          var ordTot=ch.p*r.qty, minOrd=ordTot<15; if(minOrd)ordTot=15; var pShow=minOrd?ordTot/r.qty:ch.p; // minimo ordine €15 (KB)
           return '<div style="background:'+ch.c+'12;border:1px solid '+ch.c+'30;border-radius:8px;padding:8px 10px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between">'
             +'<div><div style="font-size:11px;font-weight:700;color:'+ch.c+'">'+ch.l+' ×'+ch.mk+' <span style="font-size:9px;font-weight:400;opacity:.6">'+ch.sub+'</span></div>'
-              +(r.iva>0?'<div style="font-size:9px;color:#555">IVA '+r.iva+'%: '+eu(+(ch.p*(1+r.iva/100)).toFixed(2))+'</div>':'')
+              +(r.iva>0?'<div style="font-size:9px;color:#555">IVA '+r.iva+'%: '+eu(+(pShow*(1+r.iva/100)).toFixed(2))+'</div>':'')
             +'</div>'
-            +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+ch.c+'">'+eu(ch.p)+'</div>'
-              +'<div style="font-size:9px;color:'+(ok?ch.c:'#ef4444')+';opacity:.85">marg.'+ch.pct+'%'+(ok?'':' ⚠️<'+ch.min)+(r.qty>1?' · tot '+eu(ch.p*r.qty):'')+'</div>'
+            +'<div style="text-align:right"><div style="font-size:17px;font-weight:900;color:'+ch.c+'">'+eu(pShow)+'</div>'
+              +'<div style="font-size:9px;color:'+(ok?ch.c:'#ef4444')+';opacity:.85">marg.'+ch.pct+'%'+(ok?'':' ⚠️<'+ch.min)+(r.qty>1?' · tot '+eu(ordTot):'')+(minOrd?' · <span style="color:#fbbf24">min €15</span>':'')+'</div>'
             +'</div></div>';
         }).join('')
       +'</div>'
