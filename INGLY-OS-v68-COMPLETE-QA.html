@@ -65530,6 +65530,7 @@ var ApparelQuoter = (function () {
   };
 
   // ── Storage helpers ──────────────────────────────────────────────────────
+  function r90(v){ v=Math.max(0,+v||0); if(v<=0)return 0; var f=Math.floor(v),o=f+0.90; if(o<v)o=f+1.90; return +o.toFixed(2); } // arrotondamento psicologico KB a ,90
   function load(key, def) {
     try { return JSON.parse(localStorage.getItem(key)||JSON.stringify(def||'[]')); }
     catch(e){ return def||[]; }
@@ -65582,7 +65583,7 @@ var ApparelQuoter = (function () {
     var lineDiscPct = parseFloat((line.discount!=null?line.discount:0)) / 100;
     var appliedDisc = Math.max(lineDiscPct, autoDiscPct/100);
 
-    var priceBase  = costPerPiece * (1 + margin);
+    var priceBase  = r90(costPerPiece * (1 + margin));   // listino/pz a ,90 (KB)
     var priceUnit  = priceBase * (1 - appliedDisc);
     var subtotal   = priceUnit * qty;
     var totalCost  = costPerPiece * qty;
@@ -65874,7 +65875,7 @@ var ApparelQuoter = (function () {
     [{l:'🟢 B2C',sub:'retail',mk:3,min:65,c:'#34d399'},
      {l:'🔵 B2B',sub:'rivenditore',mk:2.3,min:55,c:'#60a5fa'},
      {l:'🟣 Privato',sub:'su misura',mk:3,min:65,c:'#c084fc'}].forEach(function(ch){
-       var pr=calc.totalCost*ch.mk, mg=pr>0?((pr-calc.totalCost)/pr*100):0, ok=mg>=ch.min;
+       var pr=r90(calc.totalCost*ch.mk), mg=pr>0?((pr-calc.totalCost)/pr*100):0, ok=mg>=ch.min;
        H+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 13px;border-bottom:1px solid var(--border)">'
          +'<span style="font-size:11px;font-weight:700;color:'+ch.c+'">'+ch.l+' ×'+ch.mk+' <span style="font-weight:400;opacity:.55;font-size:9px">'+ch.sub+'</span></span>'
          +'<span><b style="font-size:14px;font-weight:900;color:'+ch.c+'">€'+pr.toFixed(2)+'</b> <span class="qv-margin" style="font-size:9px;color:'+(ok?ch.c:'#ef4444')+'">marg.'+mg.toFixed(0)+'%'+(ok?'':' ⚠️<'+ch.min)+'</span></span>'
@@ -91451,6 +91452,7 @@ function hydrate(){
   }catch(e){MATS=JSON.parse(JSON.stringify(DEF_MATS));SAVED=[];}
 }
 function eur(n){return '€'+(+n||0).toFixed(2).replace('.',',');}
+function r90(v){v=Math.max(0,+v||0);if(v<=0)return 0;var f=Math.floor(v),o=f+0.90;if(o<v)o=f+1.90;return +o.toFixed(2);} // arrotondamento psicologico KB a ,90
 function el(id){return document.getElementById(id);}
 function gv(id,def){var e=el(id);return e?(parseFloat(e.value)||def||0):(def||0);}
 function sv(id,v){var e=el(id);if(e)e.value=v;}
@@ -91743,7 +91745,7 @@ function calc(){
   var baseC=matC+engC+depC+labC+extC+scrapC;
   var ovhC=baseC*(ovhPct>0?ovhPct:0)/100;
   var total=baseC+ovhC;
-  COST=total;PRICES={p1:total*m1,p2:total*m2,p3:total*m3};
+  COST=total;PRICES={p1:r90(total*m1),p2:r90(total*m2),p3:r90(total*m3)};  // listino arrotondato a ,90 (KB)
 
   var bk=el('p3d-bk');
   if(bk){
@@ -91805,7 +91807,7 @@ function calc(){
         {l:'🔵 B2B',sub:'rivenditore',mult:cb2b,min:55,col:'#60a5fa',bc:'#60a5fa'},
         {l:'🟣 PRIVATO',sub:'su misura',mult:cpriv,min:65,col:'#c084fc',bc:'#c084fc'},
       ].map(function(t){
-        var p=total*t.mult;
+        var p=r90(total*t.mult);  // listino canale arrotondato a ,90 (KB)
         var mg=p>0?((p-total)/p*100):0, ok=mg>=t.min;
         var pAfterDisc=p*(1-dsc);
         var pFinal=IVA_ON?pAfterDisc*1.22:pAfterDisc;
@@ -99429,6 +99431,7 @@ body.saas-active main {
 
   function tt(m,t){ if(typeof toast!=='undefined')toast(m,t||'info'); }
   function eu(n){ return '€'+parseFloat(n||0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:3}); }
+  function r90(v){ v=Math.max(0,+v||0); if(v<=0)return 0; var f=Math.floor(v),o=f+0.90; if(o<v)o=f+1.90; return +o.toFixed(2); } // arrotondamento psicologico KB a ,90
   function uid(){ return 'cm-'+Date.now()+'-'+Math.random().toString(36).slice(2,5); }
 
   /* ── MACHINE DATABASE — 90+ macchine ═══════════════════ */
@@ -99737,7 +99740,7 @@ body.saas-active main {
           +field('_f_kw','⚡ Potenza (kW)',inp.kw!=null?inp.kw:m.kw,'0.001')
           +field('_f_kwh','💡 €/kWh bolletta',inp.kwh||m.defKwh||0.28,'0.01')
           +field('_f_maint','🔧 Manut. €/h',inp.maint!=null?inp.maint:m.maint,'0.01')
-          +field('_f_labor','👤 Manodopera €/h',inp.labor||15,'1')
+          +field('_f_labor','👤 Manodopera €/h',inp.labor||18,'1')
           +field('_f_setup','⚙️ Setup (min)',inp.setup_min!=null?inp.setup_min:m.setup_min||5,'0.5')
           +field('_f_clean','🧹 Pulizia (min)',inp.clean_min!=null?inp.clean_min:2,'0.5')
           +field('_f_pack','📦 Imballo €/pz',inp.pack!=null?inp.pack:0.20,'0.01')
@@ -100145,7 +100148,7 @@ body.saas-active main {
     saveInput({
       price:     g('_f_price',null), life_h:  g('_f_life',null),
       kw:        g('_f_kw',null),    kwh:     g('_f_kwh',0.28),
-      maint:     g('_f_maint',null), labor:   g('_f_labor',15),
+      maint:     g('_f_maint',null), labor:   g('_f_labor',18),
       setup_min: g('_f_setup',5),    clean_min:g('_f_clean',2),
       pack:      g('_f_pack',0.20),  ovh:     g('_f_ovh',0),
       job:       g('_f_job',''),     qty:     g('_f_qty',1),
@@ -100174,7 +100177,7 @@ body.saas-active main {
     var kw       = g('_f_kw',    m.kw||0.1);
     var kwh      = g('_f_kwh',   0.28);
     var maint    = g('_f_maint', m.maint||0.05);
-    var labor    = g('_f_labor', 15);
+    var labor    = g('_f_labor', 18);
     var setupMin = g('_f_setup', m.setup_min||5);
     var cleanMin = g('_f_clean', 2);
     var pack     = g('_f_pack',  0.20);
@@ -100219,14 +100222,14 @@ body.saas-active main {
 
     var applyDisc = function(v){ return +(v*(1-disc/100)).toFixed(2); };
     var applyIva  = function(v){ return +(v*(1+iva/100)).toFixed(2); };
-    var p1 = applyDisc(unitCost*mk1), p2=applyDisc(unitCost*mk2), p3=applyDisc(unitCost*mk3);
+    var p1 = applyDisc(r90(unitCost*mk1)), p2=applyDisc(r90(unitCost*mk2)), p3=applyDisc(r90(unitCost*mk3)); // listino a ,90 (KB)
     var m1pct = p1>0?Math.round((p1-unitCost)/p1*100):0;
     var m2pct = p2>0?Math.round((p2-unitCost)/p2*100):0;
     var m3pct = p3>0?Math.round((p3-unitCost)/p3*100):0;
 
     /* Prezzo per canale (B2C/B2B/Privato) — markup KB, soglie margine min */
     var cb2c = g('_f_cb2c', 3), cb2b = g('_f_cb2b', 2.3), cpriv = g('_f_cpriv', 3);
-    var pB2C=applyDisc(unitCost*cb2c), pB2B=applyDisc(unitCost*cb2b), pPriv=applyDisc(unitCost*cpriv);
+    var pB2C=applyDisc(r90(unitCost*cb2c)), pB2B=applyDisc(r90(unitCost*cb2b)), pPriv=applyDisc(r90(unitCost*cpriv)); // listino a ,90 (KB)
     var mgB2C=pB2C>0?Math.round((pB2C-unitCost)/pB2C*100):0;
     var mgB2B=pB2B>0?Math.round((pB2B-unitCost)/pB2B*100):0;
     var mgPriv=pPriv>0?Math.round((pPriv-unitCost)/pPriv*100):0;
