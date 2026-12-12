@@ -66438,9 +66438,10 @@ var ApparelQuoter = (function () {
         +'<div style="margin-bottom:10px"><label style="display:block;font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px">Nome pezzo</label>'
           +'<input id="aq-3d-name" value="Pezzo 3D stampato" style="width:100%;padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;font-weight:700"></div>'
         +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-          +fld('Materiale €/kg','aq-3d-kg',24,'0.5')+fld('Grammi (g)','aq-3d-g',20,'0.1')
-          +fld('Ore stampa','aq-3d-h',1,'0.1')+fld('Min lavoro','aq-3d-lm',3,'0.5')
+          +fld('Materiale €/kg','aq-3d-kg',24,'0.5')+fld('Grammi (g)','aq-3d-g',8,'0.1')
+          +fld('Ore stampa','aq-3d-h',0.3,'0.1')+fld('Min lavoro','aq-3d-lm',2,'0.5')
         +'</div>'
+        +'<div style="font-size:10px;color:#fbbf24;margin-top:8px;line-height:1.4">⚠️ Valori per SINGOLO pezzo, non per il lotto (es. portachiavi ≈ 6–10 g · 15–20 min).</div>'
         +'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">'
           +'<span style="font-size:12px;color:var(--text-muted)">Costo/pz calcolato: <span id="aq-3d-cost" style="font-weight:800;color:#22d3ee;font-size:15px">€0.00</span></span>'
           +'<button onclick="ApparelQuoter._confirm3DMini()" style="padding:9px 16px;background:var(--primary);border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:13px;font-weight:700">Aggiungi al preventivo</button>'
@@ -99967,6 +99968,7 @@ body.saas-active main {
             +f3('Ore stampa','h',b.h,0,i,'0.1')
             +f3('Min lavoro','lmin',b.lmin,0,i,'0.5')
           +'</div>'
+          +'<div style="font-size:9px;color:var(--text-muted,#888);margin-top:5px;line-height:1.4">⚠️ Valori per SINGOLO pezzo (non per lotto): es. portachiavi ≈ 6–10 g · 15–20 min.</div>'
           +'<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#2a2a35);gap:8px;flex-wrap:wrap">'
             +'<span style="font-size:10px;color:var(--text-muted,#888)">Costo/pz 3D: <span id="_cm_b3d_cost_'+i+'" style="font-weight:800;color:#22d3ee;font-size:12px">€'+c3+'</span></span>'
             +'<span style="font-size:11px;color:var(--text-muted,#888);display:flex;align-items:center;gap:4px">×<input data-bi="'+i+'" data-bf="q" type="number" step="1" min="0" value="'+(parseFloat(b.q)||0)+'" class="_cm_b3d" title="Q.tà per pezzo" style="width:46px;padding:6px 8px;background:var(--bg-card2,#18181f);border:1px solid var(--border,#2a2a35);border-radius:6px;color:var(--text,#e8e8f0);font-size:11px;text-align:right"> = <span id="_cm_b3d_line_'+i+'" style="font-weight:800;color:var(--text,#e8e8f0);font-size:12px">€'+l3+'</span></span>'
@@ -100179,7 +100181,7 @@ body.saas-active main {
     var bInv = el.querySelector('#_cm_bun_inv');
     if (bInv) bInv.onclick = function(){ var a=getBundle(_selId); a.push({src:'inv',invId:'',name:'',cost:0,q:1}); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
     var b3d = el.querySelector('#_cm_bun_3d');
-    if (b3d) b3d.onclick = function(){ var a=getBundle(_selId); var b={src:'3d',name:'Pezzo 3D stampato',kg:24,g:20,h:1,lmin:3,q:1}; b.cost=cost3Dmini(b); a.push(b); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
+    if (b3d) b3d.onclick = function(){ var a=getBundle(_selId); var b={src:'3d',name:'Pezzo 3D stampato',kg:24,g:8,h:0.3,lmin:2,q:1}; b.cost=cost3Dmini(b); a.push(b); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
     var bMan = el.querySelector('#_cm_bun_man');
     if (bMan) bMan.onclick = function(){ var a=getBundle(_selId); a.push({src:'man',name:'Accessorio',cost:0,q:1}); saveBundle(_selId,a); renderBundle(el); recalcFromDOM(el); };
 
@@ -110776,7 +110778,7 @@ const UVOmni = {
     this._bundle=this._bundle||[];
     if(src==='3d'){
       // mini-quoter 3D integrato: costo/pz calcolato in loco (materiale+energia+ammortamento+lavoro+scarto), nessuna dipendenza da Smart Quote 3D
-      var b3={src:'3d',name:'Pezzo 3D stampato',kg:24,g:20,h:1,lmin:3,q:1};
+      var b3={src:'3d',name:'Pezzo 3D stampato',kg:24,g:8,h:0.3,lmin:2,q:1};  // default pezzo piccolo (es. portachiavi ~8g, 18min)
       b3.cost=this._cost3Dmini(b3);
       this._bundle.push(b3);
     } else if(src==='inv'){
@@ -110840,6 +110842,7 @@ const UVOmni = {
             f3('Ore stampa','h',b.h,0,i,'0.1')+
             f3('Min lavoro','lmin',b.lmin,0,i,'0.5')+
           '</div>'+
+          '<div style="font-size:9px;color:var(--text-dim);margin-top:5px;line-height:1.4">⚠️ Valori per SINGOLO pezzo (non per lotto): es. portachiavi ≈ 6–10 g · 15–20 min.</div>'+
           '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);gap:8px;flex-wrap:wrap">'+
             '<span style="font-size:10px;color:var(--text-dim)">Costo/pz 3D: <span id="uv-b3d-cost-'+i+'" style="font-weight:800;color:#22d3ee;font-size:12px">€'+c3+'</span></span>'+
             '<span style="font-size:11px;color:var(--text-dim);display:flex;align-items:center;gap:4px">×<input class="form-control" type="number" step="1" min="0" value="'+(+b.q||0)+'" oninput="UVOmni.up3D('+i+',\'q\',this.value)" title="Q.tà per pezzo UV" style="height:28px;width:46px;font-size:11px;text-align:right"> = <span id="uv-b3d-line-'+i+'" style="font-weight:800;color:var(--text);font-size:12px">€'+l3+'</span></span>'+
