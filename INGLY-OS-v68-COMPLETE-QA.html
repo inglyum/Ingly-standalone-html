@@ -111983,12 +111983,12 @@ return {
   pub:function(id,ch){
     var p=find(id); if(!p)return;
     var cap=p.caption||'', link=p.link||'', S=load().settings||{};
-    var site=S.siteUrl||'';
+    var site=S.siteUrl||'https://inglydesign.it';
     var url=link||site;
     switch(ch){
       case 'x': open_('https://twitter.com/intent/tweet?text='+enc(cap+(url?'\n'+url:''))); break;
       case 'facebook': open_('https://www.facebook.com/sharer/sharer.php?u='+enc(url||'https://www.facebook.com')); copy(cap); tt('Caption copiata — incollala nel post FB','info'); break;
-      case 'pinterest': open_('https://pinterest.com/pin/create/button/?url='+enc(url||'https://www.ingly.it')+'&description='+enc(cap)); break;
+      case 'pinterest': open_('https://pinterest.com/pin/create/button/?url='+enc(url||'https://inglydesign.it')+'&description='+enc(cap)); break;
       case 'whatsapp': open_('https://wa.me/?text='+enc(cap+(url?' '+url:''))); break;
       case 'instagram': copy(cap); open_('https://www.instagram.com/'); tt('Caption copiata — Instagram non consente il pre-riempimento web','info'); break;
       case 'etsy': copy(cap); open_('https://www.etsy.com/your/shops/me/tools/listings'); tt('Caption copiata — apri la tua inserzione Etsy','info'); break;
@@ -112046,9 +112046,9 @@ return {
         '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">NOME ATTIVITÀ</label>'+
         '<input id="cc-s-name" value="'+esc(S.businessName||'Ingly Design')+'" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
         '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">URL SITO (usato nei link di condivisione)</label>'+
-        '<input id="cc-s-site" value="'+esc(S.siteUrl||'')+'" placeholder="https://www.ingly.it" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
+        '<input id="cc-s-site" value="'+esc(S.siteUrl||'')+'" placeholder="https://inglydesign.it" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
         '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">ISTANZA POSTIZ (auto-pubblicazione reale, opzionale)</label>'+
-        '<input id="cc-s-postiz" value="'+esc(S.postizUrl||'')+'" placeholder="https://tua-istanza-postiz.com" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:6px">'+
+        '<input id="cc-s-postiz" value="'+esc(S.postizUrl||'')+'" placeholder="https://postiz.inglydesign.it" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:6px">'+
         '<div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:16px">Postiz (open-source, <b>gitroomhq/postiz-app</b>) collega FB, IG, TikTok, Pinterest, X, LinkedIn e pubblica in automatico sulla pianificazione. Self-hostabile con Docker o versione cloud. Incolla qui l\'URL della tua istanza per avere il pulsante diretto al suo calendario.</div>'+
         '<div style="display:flex;gap:8px;justify-content:flex-end">'+
           '<button onclick="var p=document.getElementById(\'cc-settings\');if(p)p.remove()" style="padding:9px 15px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:13px;font-weight:700">Annulla</button>'+
