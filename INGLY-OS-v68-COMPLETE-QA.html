@@ -1590,6 +1590,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div class="nav-group" id="ng-ops">
       <div class="nav-group-title ng-header" onclick="NavGroups.toggle('ng-ops')" style="display:flex;align-items:center;gap:8px"><i class="nav-group-icon fas fa-calendar-days" style="font-size:13px;color:#60a5fa;width:16px;text-align:center;flex-shrink:0"></i><span class="ng-label" style="flex:1">Pianificazione & Ops</span><span class="ng-chevron" style="font-size:9px;opacity:.5">▼</span></div>
       <div class="nav-group-items">
+      <div class="nav-item" data-section="command" onclick="App.navigate('command')" style="color:#22d3ee;font-weight:800"><i class="fas fa-satellite-dish"></i> 🎛️ Centro di Comando</div>
       <div class="nav-item" data-section="calendar" onclick="App.navigate('calendar')"><i class="fas fa-calendar-alt"></i> Calendario</div>
       <div class="nav-item" data-section="booking" onclick="App.navigate('booking')" style="color:#10b981"><i class="fas fa-calendar-check"></i> Booking</div>
       <div class="nav-item" data-section="fiera" onclick="App.navigate('fiera')" style="color:#4ade80;font-weight:700"><i class="fas fa-store"></i> Fiera Assistant 🎪</div>
@@ -5769,6 +5770,7 @@ Il sistema analizza revenue, margini, clienti a rischio, ordini in scadenza, pro
 <div id="view-competitors" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 <div id="view-apparel" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 <div id="view-print3d" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
+<div id="view-command" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 </div><!-- /content-inner -->
 </div><!-- /content -->
 </div><!-- /main-layout -->
@@ -11504,6 +11506,7 @@ const App={
       template_docs:()=>{ if(typeof TemplateDocsModule!=='undefined') (typeof TemplateDocsModule!=='undefined'&&TemplateDocsModule.render()); },
       lasercalc:()=>LaserCalcPage.init(),
       uvomni:()=>{ if(window.UVOmni) UVOmni.render(); },
+      command:()=>{ if(typeof CommandCenter!=='undefined') CommandCenter.render(); },
       trendcal:()=>{ if(window.TrendCal) TrendCal.render(); },
       mobilehome:()=>{ if(window.MobileShell) MobileShell.renderHome(); },
       // workflow → pipeline alias above
@@ -111788,6 +111791,284 @@ const TrendCal = {
   reset(){ try{ if(!confirm('Ripristinare eventi e trend ai valori di default? Le tue aggiunte/modifiche verranno perse.')) return; localStorage.removeItem(this.KE); localStorage.removeItem(this.KT); }catch(e){} try{ toast('↺ Ripristinati i default','info'); }catch(e){} this.render(); }
 };
 window.TrendCal = TrendCal;
+</script>
+
+<!-- ════════════════════════════════════════════════════════════
+     🎛️ CENTRO DI COMANDO — hub unico di pubblicazione & pianificazione
+     Orchestra (non duplica) ContentCalendar/SocialHub/Etsy: pianifica post
+     multi-canale, stato, pubblicazione one-click via deep-link, export .ics
+     per Google Calendar, aggancio a Postiz. Nessun segreto nel file (CSP-safe).
+════════════════════════════════════════════════════════════════ -->
+<script>
+var CommandCenter=(function(){
+'use strict';
+var K='ingly_command_v1';
+var CH={
+  website:{l:'Sito/Blog',ic:'🌐',c:'#60a5fa'},
+  etsy:{l:'Etsy',ic:'🛍️',c:'#f0728f'},
+  instagram:{l:'Instagram',ic:'📷',c:'#e1306c'},
+  facebook:{l:'Facebook',ic:'👍',c:'#1877f2'},
+  pinterest:{l:'Pinterest',ic:'📌',c:'#e60023'},
+  x:{l:'X',ic:'✖',c:'#111827'},
+  whatsapp:{l:'WhatsApp',ic:'💬',c:'#25d366'},
+  email:{l:'Email',ic:'✉️',c:'#a78bfa'}
+};
+var ST={bozza:{l:'Bozza',c:'#94a3b8'},programmato:{l:'Programmato',c:'#f59e0b'},pubblicato:{l:'Pubblicato',c:'#22c55e'}};
+
+function load(){ try{ var d=JSON.parse(localStorage.getItem(K)||'{}'); d.posts=d.posts||[]; d.settings=d.settings||{}; return d; }catch(e){ return {posts:[],settings:{}}; } }
+function save(d){ try{ localStorage.setItem(K,JSON.stringify(d)); }catch(e){} }
+function esc(s){ return String(s==null?'':s).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];}); }
+function enc(s){ return encodeURIComponent(String(s==null?'':s)); }
+function tt(m,t){ try{ if(typeof toast!=='undefined')toast(m,t||'info'); else if(window.showToast)window.showToast(m,t); }catch(e){} }
+function open_(u){ try{ window.open(u,'_blank','noopener'); }catch(e){} }
+function copy(txt){ try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt); } else { var ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } }catch(e){} }
+function find(id){ var d=load(); return (d.posts||[]).filter(function(p){return String(p.id)===String(id);})[0]; }
+function z(n){ return String(n).padStart(2,'0'); }
+
+function nextDays(posts,n){
+  var today=new Date(); today.setHours(0,0,0,0);
+  var lim=new Date(today.getTime()+n*86400000);
+  return posts.filter(function(p){ if(!p.date)return false; var d=new Date(p.date+'T'+(p.time||'00:00')); return d>=today && d<=lim; })
+    .sort(function(a,b){ return (a.date+(a.time||'')).localeCompare(b.date+(b.time||'')); });
+}
+
+return {
+  render:function(){
+    var el=document.getElementById('view-command'); if(!el) return;
+    var d=load(), posts=d.posts||[], S=d.settings||{};
+    var up=nextDays(posts,7);
+    var self=this;
+    el.innerHTML=
+      '<div style="padding:20px 20px 40px;max-width:1200px;margin:0 auto">'+
+        // ── HEADER ──
+        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px">'+
+          '<div><div class="page-title"><i class="fas fa-satellite-dish" style="color:#22d3ee"></i> 🎛️ Centro di Comando</div>'+
+          '<div class="page-subtitle">Pianifica e pubblica su tutti i canali da un unico posto — sito, Etsy, social, email, calendario</div></div>'+
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+            '<button onclick="CommandCenter.openComposer()" style="padding:9px 15px;background:var(--primary);border:none;border-radius:9px;cursor:pointer;color:#fff;font-size:13px;font-weight:800">➕ Nuovo post</button>'+
+            '<button onclick="App.navigate(\'contentcalendar\')" style="padding:9px 13px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:9px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700" title="Genera idee settimanali con l\'AI">🪄 Genera piano AI</button>'+
+            '<button onclick="CommandCenter.icsExport()" style="padding:9px 13px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:9px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700" title="Scarica .ics e importalo in Google Calendar">📅 Esporta .ics</button>'+
+            '<button onclick="CommandCenter.openSettings()" style="padding:9px 13px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:9px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700">⚙️</button>'+
+          '</div>'+
+        '</div>'+
+        // ── AGENDA PROSSIMI 7 GIORNI ──
+        '<div style="background:var(--bg-card);border:1px solid #22d3ee35;border-radius:var(--radius);padding:16px;margin:14px 0">'+
+          '<div style="font-size:12px;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">📌 Prossimi 7 giorni</div>'+
+          (up.length? up.map(function(p){ return self._agendaRow(p); }).join('')
+            : '<div style="font-size:12px;color:var(--text-dim);padding:6px 0">Nessun post programmato nei prossimi 7 giorni. Crea un post e assegnagli una data.</div>')+
+        '</div>'+
+        // ── BOARD PIPELINE ──
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px">'+
+          ['bozza','programmato','pubblicato'].map(function(st){
+            var items=posts.filter(function(p){return (p.status||'bozza')===st;})
+              .sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
+            return '<div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;min-height:120px">'+
+              '<div style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><span style="width:9px;height:9px;border-radius:50%;background:'+ST[st].c+'"></span>'+
+              '<span style="font-size:12px;font-weight:800;color:var(--text)">'+ST[st].l+'</span>'+
+              '<span style="font-size:11px;color:var(--text-dim);margin-left:auto">'+items.length+'</span></div>'+
+              (items.length? items.map(function(p){return self._card(p);}).join('')
+                : '<div style="font-size:11px;color:var(--text-dim);padding:4px 0">—</div>')+
+            '</div>';
+          }).join('')+
+        '</div>'+
+        // ── INTEGRAZIONI ──
+        '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-top:16px">'+
+          '<div style="font-size:12px;font-weight:800;color:var(--text);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🔌 Canali & integrazioni</div>'+
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+
+            '<button onclick="App.navigate(\'social\')" style="padding:7px 12px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700">🔗 Social Hub</button>'+
+            '<button onclick="App.navigate(\'socialstudio\')" style="padding:7px 12px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700">📱 Social Studio</button>'+
+            '<button onclick="App.navigate(\'etsyai\')" style="padding:7px 12px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700">🛍️ Etsy Suite</button>'+
+            '<button onclick="App.navigate(\'contentperf\')" style="padding:7px 12px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:12px;font-weight:700">📊 Performance</button>'+
+          '</div>'+
+          (S.postizUrl
+            ? '<div style="font-size:12px;color:var(--text)">⚡ Postiz collegato: <a href="'+esc(S.postizUrl)+'" target="_blank" rel="noopener" style="color:#22d3ee">'+esc(S.postizUrl)+'</a> — <button onclick="window.open(CommandCenter._postiz(),\'_blank\',\'noopener\')" style="padding:3px 9px;background:#22d3ee18;border:1px solid #22d3ee55;border-radius:6px;color:#22d3ee;cursor:pointer;font-size:11px;font-weight:700">Apri calendario Postiz</button></div>'
+            : '<div style="font-size:11px;color:var(--text-dim);line-height:1.5">🚀 <b>Auto-pubblicazione reale</b> (FB/IG/TikTok/Pinterest in automatico): collega una istanza <b>Postiz</b> in ⚙️ Impostazioni. Finché non è collegato, i tasti canale qui sotto aprono il post pre-compilato dove possibile e copiano la caption.</div>')+
+        '</div>'+
+      '</div>';
+  },
+
+  _agendaRow:function(p){
+    var chs=(p.channels||[]).map(function(c){return CH[c]?('<span title="'+CH[c].l+'" style="font-size:13px">'+CH[c].ic+'</span>'):'';}).join(' ');
+    var st=ST[p.status||'bozza'];
+    var when=(function(){ try{ var d=new Date(p.date+'T'+(p.time||'00:00')); return d.toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'short'})+(p.time?' · '+p.time:''); }catch(e){ return p.date||''; } })();
+    return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'+
+      '<div style="min-width:120px;font-size:11px;color:var(--text-muted);font-weight:700">'+esc(when)+'</div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.title||'(senza titolo)')+'</div></div>'+
+      '<div style="display:flex;gap:3px">'+chs+'</div>'+
+      '<span style="font-size:10px;font-weight:800;color:'+st.c+';min-width:76px;text-align:right">'+st.l+'</span>'+
+      '<button onclick="CommandCenter.openComposer('+p.id+')" style="padding:4px 8px;background:transparent;border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--text-muted);font-size:11px">Apri</button>'+
+    '</div>';
+  },
+
+  _card:function(p){
+    var self=this;
+    var chBtns=(p.channels||[]).map(function(c){ if(!CH[c])return '';
+      return '<button onclick="CommandCenter.pub('+p.id+',\''+c+'\')" title="Pubblica su '+CH[c].l+'" style="padding:3px 7px;background:var(--bg-card);border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-size:12px;line-height:1">'+CH[c].ic+'</button>';
+    }).join('');
+    var stt=p.status||'bozza';
+    var adv = stt==='bozza'?'programmato':(stt==='programmato'?'pubblicato':null);
+    var when=p.date?('<span style="font-size:10px;color:var(--text-dim)">'+esc(p.date)+(p.time?' '+p.time:'')+'</span>'):'';
+    return '<div style="background:var(--bg-card);border:1px solid var(--border2);border-radius:9px;padding:10px;margin-bottom:8px">'+
+      '<div style="display:flex;align-items:start;gap:6px;margin-bottom:6px">'+
+        '<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;color:var(--text);line-height:1.3">'+esc(p.title||'(senza titolo)')+'</div>'+when+'</div>'+
+        '<button onclick="CommandCenter.delPost('+p.id+')" title="Elimina" style="background:none;border:none;cursor:pointer;color:var(--text-dim);font-size:12px">🗑</button>'+
+      '</div>'+
+      (chBtns?('<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">'+chBtns+'</div>'):'')+
+      '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+
+        '<button onclick="CommandCenter.openComposer('+p.id+')" style="padding:3px 8px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--text-muted);font-size:10px;font-weight:700">✏️ Modifica</button>'+
+        '<button onclick="window.open(CommandCenter.gcalLink('+p.id+'),\'_blank\',\'noopener\')" title="Aggiungi a Google Calendar" style="padding:3px 8px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--text-muted);font-size:10px;font-weight:700">📅</button>'+
+        (adv?'<button onclick="CommandCenter.setStatus('+p.id+',\''+adv+'\')" style="padding:3px 8px;background:#22d3ee18;border:1px solid #22d3ee55;border-radius:6px;cursor:pointer;color:#22d3ee;font-size:10px;font-weight:800">→ '+ST[adv].l+'</button>':'')+
+      '</div>'+
+    '</div>';
+  },
+
+  openComposer:function(id){
+    var p = id!=null?find(id):{id:Date.now(),title:'',caption:'',channels:['instagram'],date:'',time:'09:00',status:'bozza',link:'',product:''};
+    if(!p) return;
+    var ex=document.getElementById('cc-composer'); if(ex)ex.remove();
+    var ov=document.createElement('div'); ov.id='cc-composer';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.onclick=function(e){ if(e.target===ov)ov.remove(); };
+    var chChecks=Object.keys(CH).map(function(c){ var on=(p.channels||[]).indexOf(c)>=0;
+      return '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:5px 9px;border:1px solid '+(on?CH[c].c:'var(--border2)')+';border-radius:8px;background:'+(on?CH[c].c+'18':'transparent')+';color:var(--text)">'+
+        '<input type="checkbox" class="cc-ch" value="'+c+'"'+(on?' checked':'')+' style="accent-color:'+CH[c].c+'"> '+CH[c].ic+' '+CH[c].l+'</label>';
+    }).join('');
+    ov.innerHTML='<div style="background:var(--bg-card);border-radius:14px;width:min(560px,100%);max-height:90vh;overflow-y:auto;border:1px solid var(--border2)" onclick="event.stopPropagation()">'+
+      '<div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg-card);z-index:1">'+
+        '<span style="font-size:18px">🎛️</span><span style="flex:1;font-size:15px;font-weight:800;color:var(--text)">'+(id!=null?'Modifica post':'Nuovo post')+'</span>'+
+        '<button onclick="var p=document.getElementById(\'cc-composer\');if(p)p.remove()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px">✕</button>'+
+      '</div>'+
+      '<div style="padding:18px">'+
+        '<input type="hidden" id="cc-id" value="'+p.id+'">'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">TITOLO / IDEA</label>'+
+        '<input id="cc-title" value="'+esc(p.title)+'" placeholder="es. Portachiavi acrilico — nuova collezione" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">CAPTION / TESTO</label>'+
+        '<textarea id="cc-caption" rows="5" placeholder="Scrivi il testo del post. Verr\u00e0 copiato o pre-compilato alla pubblicazione." style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;resize:vertical;box-sizing:border-box;margin-bottom:12px">'+esc(p.caption)+'</textarea>'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:6px">CANALI</label>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'+chChecks+'</div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">'+
+          '<div><label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">DATA</label><input type="date" id="cc-date" value="'+esc(p.date)+'" style="width:100%;padding:8px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px"></div>'+
+          '<div><label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">ORA</label><input type="time" id="cc-time" value="'+esc(p.time||'09:00')+'" style="width:100%;padding:8px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px"></div>'+
+          '<div><label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">STATO</label><select id="cc-status" style="width:100%;padding:8px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px">'+
+            ['bozza','programmato','pubblicato'].map(function(s){return '<option value="'+s+'"'+((p.status||'bozza')===s?' selected':'')+'>'+ST[s].l+'</option>';}).join('')+'</select></div>'+
+        '</div>'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">LINK (sito/prodotto, opzionale)</label>'+
+        '<input id="cc-link" value="'+esc(p.link)+'" placeholder="https://..." style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:16px">'+
+        '<div style="display:flex;gap:8px;justify-content:flex-end">'+
+          '<button onclick="var p=document.getElementById(\'cc-composer\');if(p)p.remove()" style="padding:9px 15px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:13px;font-weight:700">Annulla</button>'+
+          '<button onclick="CommandCenter.savePost()" style="padding:9px 18px;background:var(--primary);border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:13px;font-weight:800">💾 Salva</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+    document.body.appendChild(ov);
+  },
+
+  savePost:function(){
+    var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+    var chans=Array.prototype.slice.call(document.querySelectorAll('.cc-ch:checked')).map(function(x){return x.value;});
+    var post={ id:+g('cc-id')||Date.now(), title:g('cc-title').trim(), caption:g('cc-caption'),
+      channels:chans, date:g('cc-date'), time:g('cc-time'), status:g('cc-status')||'bozza', link:g('cc-link').trim() };
+    if(!post.title && !post.caption){ tt('Aggiungi almeno un titolo o una caption','warning'); return; }
+    var d=load(); d.posts=d.posts||[];
+    var i=d.posts.map(function(p){return String(p.id);}).indexOf(String(post.id));
+    if(i>=0){ d.posts[i]=Object.assign(d.posts[i],post); } else { d.posts.push(post); }
+    save(d);
+    var ov=document.getElementById('cc-composer'); if(ov)ov.remove();
+    tt('✅ Post salvato','success'); this.render();
+  },
+  delPost:function(id){ if(!confirm('Eliminare questo post?'))return; var d=load(); d.posts=(d.posts||[]).filter(function(p){return String(p.id)!==String(id);}); save(d); this.render(); },
+  setStatus:function(id,st){ var d=load(); (d.posts||[]).forEach(function(p){ if(String(p.id)===String(id))p.status=st; }); save(d); tt('Stato → '+(ST[st]?ST[st].l:st),'info'); this.render(); },
+
+  // ── Pubblicazione one-click per canale (deep-link, nessun segreto) ──
+  pub:function(id,ch){
+    var p=find(id); if(!p)return;
+    var cap=p.caption||'', link=p.link||'', S=load().settings||{};
+    var site=S.siteUrl||'';
+    var url=link||site;
+    switch(ch){
+      case 'x': open_('https://twitter.com/intent/tweet?text='+enc(cap+(url?'\n'+url:''))); break;
+      case 'facebook': open_('https://www.facebook.com/sharer/sharer.php?u='+enc(url||'https://www.facebook.com')); copy(cap); tt('Caption copiata — incollala nel post FB','info'); break;
+      case 'pinterest': open_('https://pinterest.com/pin/create/button/?url='+enc(url||'https://www.ingly.it')+'&description='+enc(cap)); break;
+      case 'whatsapp': open_('https://wa.me/?text='+enc(cap+(url?' '+url:''))); break;
+      case 'instagram': copy(cap); open_('https://www.instagram.com/'); tt('Caption copiata — Instagram non consente il pre-riempimento web','info'); break;
+      case 'etsy': copy(cap); open_('https://www.etsy.com/your/shops/me/tools/listings'); tt('Caption copiata — apri la tua inserzione Etsy','info'); break;
+      case 'email': open_('mailto:?subject='+enc(p.title||'')+'&body='+enc(cap+(url?'\n\n'+url:''))); break;
+      case 'website': copy(cap); if(url)open_(url); tt('Caption copiata','info'); break;
+      default: copy(cap); tt('Caption copiata','info');
+    }
+    if((p.status||'bozza')!=='pubblicato'){ this.setStatus(id,'pubblicato'); }
+  },
+
+  gcalLink:function(id){
+    var p=find(id); if(!p)return '#';
+    var s,e;
+    try{ s=new Date((p.date||new Date().toISOString().slice(0,10))+'T'+(p.time||'09:00')); e=new Date(s.getTime()+30*60000); }catch(err){ s=new Date(); e=new Date(s.getTime()+1800000); }
+    function f(d){ return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'T'+z(d.getHours())+z(d.getMinutes())+'00'; }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+enc('📣 '+(p.title||'Post'))+'&dates='+f(s)+'/'+f(e)+'&details='+enc((p.caption||'')+(p.link?'\n'+p.link:''));
+  },
+
+  icsExport:function(){
+    var posts=(load().posts||[]).filter(function(p){return p.date;});
+    if(!posts.length){ tt('Nessun post con data da esportare','warning'); return; }
+    function ie(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+    var out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ingly OS//Centro di Comando//IT','CALSCALE:GREGORIAN'];
+    posts.forEach(function(p){
+      var dt=(p.date||'').replace(/-/g,''), tm=(p.time||'09:00').replace(':','')+'00';
+      var chs=(p.channels||[]).map(function(c){return CH[c]?CH[c].l:c;}).join(', ');
+      out.push('BEGIN:VEVENT','UID:ingly-'+p.id+'@ingly-os','DTSTART:'+dt+'T'+tm,'DURATION:PT30M',
+        'SUMMARY:'+ie('📣 '+(p.title||'Post')+(chs?' ['+chs+']':'')),
+        'DESCRIPTION:'+ie((p.caption||'')+(p.link?'\n'+p.link:'')),'END:VEVENT');
+    });
+    out.push('END:VCALENDAR');
+    try{
+      var blob=new Blob([out.join('\r\n')],{type:'text/calendar'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ingly-centro-comando.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+      tt('📅 .ics esportato — importalo in Google Calendar','success');
+    }catch(e){ tt('Export non riuscito','warning'); }
+  },
+
+  _postiz:function(){ var u=(load().settings||{}).postizUrl||''; return u? (u.replace(/\/+$/,'')+'/') : 'https://postiz.com'; },
+
+  openSettings:function(){
+    var S=load().settings||{};
+    var ex=document.getElementById('cc-settings'); if(ex)ex.remove();
+    var ov=document.createElement('div'); ov.id='cc-settings';
+    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.onclick=function(e){ if(e.target===ov)ov.remove(); };
+    ov.innerHTML='<div style="background:var(--bg-card);border-radius:14px;width:min(500px,100%);border:1px solid var(--border2)" onclick="event.stopPropagation()">'+
+      '<div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">'+
+        '<span style="font-size:18px">⚙️</span><span style="flex:1;font-size:15px;font-weight:800;color:var(--text)">Impostazioni Centro di Comando</span>'+
+        '<button onclick="var p=document.getElementById(\'cc-settings\');if(p)p.remove()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px">✕</button>'+
+      '</div>'+
+      '<div style="padding:18px">'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">NOME ATTIVITÀ</label>'+
+        '<input id="cc-s-name" value="'+esc(S.businessName||'Ingly Design')+'" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">URL SITO (usato nei link di condivisione)</label>'+
+        '<input id="cc-s-site" value="'+esc(S.siteUrl||'')+'" placeholder="https://www.ingly.it" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px">'+
+        '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">ISTANZA POSTIZ (auto-pubblicazione reale, opzionale)</label>'+
+        '<input id="cc-s-postiz" value="'+esc(S.postizUrl||'')+'" placeholder="https://tua-istanza-postiz.com" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:6px">'+
+        '<div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:16px">Postiz (open-source, <b>gitroomhq/postiz-app</b>) collega FB, IG, TikTok, Pinterest, X, LinkedIn e pubblica in automatico sulla pianificazione. Self-hostabile con Docker o versione cloud. Incolla qui l\'URL della tua istanza per avere il pulsante diretto al suo calendario.</div>'+
+        '<div style="display:flex;gap:8px;justify-content:flex-end">'+
+          '<button onclick="var p=document.getElementById(\'cc-settings\');if(p)p.remove()" style="padding:9px 15px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:13px;font-weight:700">Annulla</button>'+
+          '<button onclick="CommandCenter.saveSettings()" style="padding:9px 18px;background:var(--primary);border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:13px;font-weight:800">💾 Salva</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+    document.body.appendChild(ov);
+  },
+  saveSettings:function(){
+    var g=function(id){ var e=document.getElementById(id); return e?e.value.trim():''; };
+    var d=load(); d.settings=d.settings||{};
+    d.settings.businessName=g('cc-s-name'); d.settings.siteUrl=g('cc-s-site'); d.settings.postizUrl=g('cc-s-postiz');
+    save(d);
+    var ov=document.getElementById('cc-settings'); if(ov)ov.remove();
+    tt('✅ Impostazioni salvate','success'); this.render();
+  }
+};
+})();
+window.CommandCenter=CommandCenter;
 </script>
 
 </html>
