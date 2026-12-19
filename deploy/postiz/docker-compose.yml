@@ -1,0 +1,103 @@
+# ───────────────────────────────────────────────────────────────
+# Postiz self-host per Ingly Design — auto-pubblicazione social
+# HTTPS automatico via Caddy (Let's Encrypt). 4 container.
+# Requisiti VPS: 2 vCPU · 4 GB RAM · 20 GB disco · Ubuntu 22.04+
+#
+# ⚠️ Verifica sempre l'ultima compose ufficiale:
+#    https://docs.postiz.com/installation/docker-compose
+#    I nomi delle immagini/variabili possono cambiare tra le versioni.
+#
+# Valori (dominio, JWT, password DB) stanno nel file .env accanto.
+# ───────────────────────────────────────────────────────────────
+services:
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:latest   # consiglio: fissa una versione, es. :v2.x.x
+    container_name: postiz
+    restart: always
+    environment:
+      MAIN_URL: "https://${POSTIZ_DOMAIN}"
+      FRONTEND_URL: "https://${POSTIZ_DOMAIN}"
+      NEXT_PUBLIC_BACKEND_URL: "https://${POSTIZ_DOMAIN}/api"
+      JWT_SECRET: "${JWT_SECRET}"
+      DATABASE_URL: "postgresql://postiz-user:${POSTGRES_PASSWORD}@postiz-postgres:5432/postiz-db-local"
+      REDIS_URL: "redis://postiz-redis:6379"
+      BACKEND_INTERNAL_URL: "http://localhost:3000"
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "false"        # metti "true" DOPO aver creato il tuo account
+      STORAGE_PROVIDER: "local"
+      UPLOAD_DIRECTORY: "/uploads"
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: "/uploads"
+      # ── Chiavi provider social (opzionali, vedi README §6) ──
+      # Decommenta e compila SOLO i canali che userai. Valori nel .env.
+      # FACEBOOK_APP_ID: "${FACEBOOK_APP_ID}"
+      # FACEBOOK_APP_SECRET: "${FACEBOOK_APP_SECRET}"
+      # PINTEREST_CLIENT_ID: "${PINTEREST_CLIENT_ID}"
+      # PINTEREST_CLIENT_SECRET: "${PINTEREST_CLIENT_SECRET}"
+      # X_API_KEY: "${X_API_KEY}"
+      # X_API_SECRET: "${X_API_SECRET}"
+    volumes:
+      - postiz-config:/config/
+      - postiz-uploads:/uploads/
+    networks: [postiz-network]
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_healthy
+
+  postiz-postgres:
+    image: postgres:17-alpine
+    container_name: postiz-postgres
+    restart: always
+    environment:
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_USER: "postiz-user"
+      POSTGRES_DB: "postiz-db-local"
+    volumes:
+      - postgres-volume:/var/lib/postgresql/data
+    networks: [postiz-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postiz-user -d postiz-db-local"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  postiz-redis:
+    image: redis:7.2-alpine
+    container_name: postiz-redis
+    restart: always
+    volumes:
+      - postiz-redis-data:/data
+    networks: [postiz-network]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: postiz-caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      POSTIZ_DOMAIN: "${POSTIZ_DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [postiz-network]
+    depends_on: [postiz]
+
+volumes:
+  postgres-volume:
+  postiz-redis-data:
+  postiz-config:
+  postiz-uploads:
+  caddy-data:
+  caddy-config:
+
+networks:
+  postiz-network:

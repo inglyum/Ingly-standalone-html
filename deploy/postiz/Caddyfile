@@ -1,0 +1,7 @@
+# HTTPS automatico (Let's Encrypt) + reverse proxy verso Postiz.
+# Caddy ottiene e rinnova il certificato da solo: basta che il dominio
+# punti all'IP del VPS e che le porte 80/443 siano aperte.
+{$POSTIZ_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy postiz:5000
+}
