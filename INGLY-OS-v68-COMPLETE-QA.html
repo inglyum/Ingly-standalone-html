@@ -111922,9 +111922,44 @@ return {
           (S.postizUrl
             ? '<div style="font-size:12px;color:var(--text)">⚡ Postiz collegato: <a href="'+esc(S.postizUrl)+'" target="_blank" rel="noopener" style="color:#22d3ee">'+esc(S.postizUrl)+'</a> — <button onclick="window.open(CommandCenter._postiz(),\'_blank\',\'noopener\')" style="padding:3px 9px;background:#22d3ee18;border:1px solid #22d3ee55;border-radius:6px;color:#22d3ee;cursor:pointer;font-size:11px;font-weight:700">Apri calendario Postiz</button></div>'
             : '<div style="font-size:11px;color:var(--text-dim);line-height:1.5">🚀 <b>Auto-pubblicazione reale</b> (FB/IG/TikTok/Pinterest in automatico): collega una istanza <b>Postiz</b> in ⚙️ Impostazioni. Finché non è collegato, i tasti canale qui sotto aprono il post pre-compilato dove possibile e copiano la caption.</div>')+
+          this._emailCard(S)+
         '</div>'+
       '</div>';
   },
+
+  _emailCard:function(S){
+    var accts=[];
+    if(S.email1) accts.push({a:S.email1,l:S.email1Label||'Email principale'});
+    if(S.email2) accts.push({a:S.email2,l:S.email2Label||'Email 2'});
+    var bs='padding:4px 9px;border-radius:6px;cursor:pointer;font-size:11px;font-weight:700;border:1px solid var(--border2);background:var(--bg-card2);color:var(--text)';
+    var inner;
+    if(!accts.length){
+      inner='<div style="font-size:11px;color:var(--text-dim);line-height:1.5">Nessuna email collegata. Aggiungi i tuoi due indirizzi in ⚙️ Impostazioni: avrai <b>apri posta</b> e <b>scrivi</b> con un clic. Restano salvati solo sul tuo browser.</div>';
+    } else {
+      inner=accts.map(function(e){
+        var gm=/@gmail\.com$/i.test(e.a);
+        return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--border)">'+
+          '<div style="flex:1;min-width:120px"><div style="font-size:12px;font-weight:700;color:var(--text)">'+esc(e.l)+'</div>'+
+          '<div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.a)+'</div></div>'+
+          (gm?'<button onclick="CommandCenter.mail(\''+esc(e.a)+'\',\'inbox\')" style="'+bs+'">📥 Apri posta</button>':'')+
+          '<button onclick="CommandCenter.mail(\''+esc(e.a)+'\',\'compose\')" style="'+bs+'">✉️ Scrivi</button>'+
+          '<button onclick="CommandCenter.copyMail(\''+esc(e.a)+'\')" title="Copia indirizzo" style="'+bs+'">📋</button>'+
+        '</div>';
+      }).join('');
+    }
+    return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">'+
+      '<div style="font-size:11px;font-weight:800;color:var(--text);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📧 Email collegate</div>'+inner+'</div>';
+  },
+  mail:function(addr,mode){
+    if(!addr)return;
+    var gm=/@gmail\.com$/i.test(addr);
+    if(mode==='compose'){
+      open_(gm?('https://mail.google.com/mail/?authuser='+enc(addr)+'&view=cm&fs=1&tf=1'):('mailto:'+enc(addr)));
+    } else {
+      open_(gm?('https://mail.google.com/mail/u/?authuser='+enc(addr)):('mailto:'+enc(addr)));
+    }
+  },
+  copyMail:function(a){ copy(a); tt('📋 Indirizzo copiato','success'); },
 
   _agendaRow:function(p){
     var chs=(p.channels||[]).map(function(c){return CH[c]?('<span title="'+CH[c].l+'" style="font-size:13px">'+CH[c].ic+'</span>'):'';}).join(' ');
@@ -112116,6 +112151,18 @@ return {
         '<label style="display:block;font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px">ISTANZA POSTIZ (auto-pubblicazione reale, opzionale)</label>'+
         '<input id="cc-s-postiz" value="'+esc(S.postizUrl||'')+'" placeholder="https://postiz.inglydesign.it" style="width:100%;padding:9px 11px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:6px">'+
         '<div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-bottom:16px">Postiz (open-source, <b>gitroomhq/postiz-app</b>) collega FB, IG, TikTok, Pinterest, X, LinkedIn e pubblica in automatico sulla pianificazione. Self-hostabile con Docker o versione cloud. Incolla qui l\'URL della tua istanza per avere il pulsante diretto al suo calendario.</div>'+
+        '<div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px">'+
+          '<div style="font-size:11px;font-weight:800;color:var(--text);margin-bottom:8px">📧 LE TUE DUE EMAIL</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-bottom:8px">'+
+            '<input id="cc-s-eml1l" value="'+esc(S.email1Label||'')+'" placeholder="Etichetta (es. Ordini)" style="padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px">'+
+            '<input id="cc-s-eml1" value="'+esc(S.email1||'')+'" placeholder="nome@gmail.com" style="padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px">'+
+          '</div>'+
+          '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">'+
+            '<input id="cc-s-eml2l" value="'+esc(S.email2Label||'')+'" placeholder="Etichetta (es. Privata)" style="padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px">'+
+            '<input id="cc-s-eml2" value="'+esc(S.email2||'')+'" placeholder="seconda@email.it" style="padding:8px 10px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px">'+
+          '</div>'+
+          '<div style="font-size:10px;color:var(--text-dim);line-height:1.5;margin-top:6px">Gli indirizzi restano salvati <b>solo sul tuo browser</b> (nessun invio esterno). Per Gmail i pulsanti aprono la webmail dell\'account giusto; per altri provider aprono il tuo client con <i>mailto:</i>.</div>'+
+        '</div>'+
         '<div style="display:flex;gap:8px;justify-content:flex-end">'+
           '<button onclick="var p=document.getElementById(\'cc-settings\');if(p)p.remove()" style="padding:9px 15px;background:var(--bg-card2);border:1px solid var(--border2);border-radius:8px;cursor:pointer;color:var(--text);font-size:13px;font-weight:700">Annulla</button>'+
           '<button onclick="CommandCenter.saveSettings()" style="padding:9px 18px;background:var(--primary);border:none;border-radius:8px;cursor:pointer;color:#fff;font-size:13px;font-weight:800">💾 Salva</button>'+
@@ -112128,6 +112175,8 @@ return {
     var g=function(id){ var e=document.getElementById(id); return e?e.value.trim():''; };
     var d=load(); d.settings=d.settings||{};
     d.settings.businessName=g('cc-s-name'); d.settings.siteUrl=g('cc-s-site'); d.settings.postizUrl=g('cc-s-postiz');
+    d.settings.email1=g('cc-s-eml1'); d.settings.email1Label=g('cc-s-eml1l');
+    d.settings.email2=g('cc-s-eml2'); d.settings.email2Label=g('cc-s-eml2l');
     save(d);
     var ov=document.getElementById('cc-settings'); if(ov)ov.remove();
     tt('✅ Impostazioni salvate','success'); this.render();
