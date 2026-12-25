@@ -1,0 +1,13 @@
+{
+  "id": "P002",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "L'oggetto mi piace davvero, serie limitata e certificato parlano al mio lato collezionista. Ma è un brand piccolo che non conosco e online non vedo recensioni né foto vere dei pezzi consegnati, quindi per ora non compro.",
+  "objection": "Non mi fido di un brand sconosciuto per un acquisto da oltre 50 euro senza recensioni reali, foto dei clienti e una politica di reso chiara, soprattutto per una pietra fragile da spedire.",
+  "would_change_my_mind": "Vedere recensioni autentiche con foto reali dei pezzi ricevuti e un reso chiaro e garantito in caso di rottura o insoddisfazione.",
+  "price_too_cheap": 20,
+  "price_cheap": 40,
+  "price_expensive": 120,
+  "price_too_expensive": 200
+}

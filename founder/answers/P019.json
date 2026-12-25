@@ -1,0 +1,13 @@
+{
+  "id": "P019",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "L'idea della pietra lavica dell'Etna numerata mi piace e come regalo aziendale avrebbe senso, ma io compro online solo dopo aver visto foto vere e recensioni, e qui non ce ne sono. Non mi fido abbastanza da ordinare al buio.",
+  "objection": "Per un regalo aziendale mi servono tempi certi e una fattura: 'pronto su ordinazione' con acconto 50% e nessuna recensione mi lascia il dubbio che finisca in un cassetto o arrivi tardi.",
+  "would_change_my_mind": "Foto reali dei pezzi gia consegnati, recensioni di clienti, e una data di consegna garantita con fattura per l'azienda.",
+  "price_too_cheap": 20,
+  "price_cheap": 45,
+  "price_expensive": 120,
+  "price_too_expensive": 200
+}

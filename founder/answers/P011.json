@@ -1,0 +1,13 @@
+{
+  "id": "P011",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Mi serve un regalo importante e non voglio sbagliare: un pezzo autentico in pietra lavica, numerato e col certificato, fa una figura che un souvenir qualsiasi non fa. Guadagno bene e per l'occasione giusta spendo volentieri.",
+  "objection": "Il 50% di acconto e il bozzetto da approvare prima della produzione mi preoccupano: se ho una data fissa per il regalo, rischio di non arrivare in tempo.",
+  "would_change_my_mind": "Una consegna garantita entro una data certa (anche express), cosi' so che arriva in tempo per l'occasione.",
+  "price_too_cheap": 20,
+  "price_cheap": 45,
+  "price_expensive": 135,
+  "price_too_expensive": 210
+}

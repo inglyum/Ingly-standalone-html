@@ -1,0 +1,13 @@
+{
+  "id": "P016",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Per il mio B&B una targa in pietra lavica dell'Etna col nome, numerata e col certificato, è esattamente il pezzo vero e locale che cerco, non il souvenir da bancarella. A €50,90 l'entry me la posso permettere per cominciare.",
+  "objection": "La pietra è pesante e fragile: ho paura che arrivi scheggiata o spaccata dalla spedizione, e di dover litigare per il reso.",
+  "would_change_my_mind": "Una garanzia chiara: se arriva rotta me la rifanno gratis. Questo mi toglierebbe l'unico vero dubbio.",
+  "price_too_cheap": 20,
+  "price_cheap": 40,
+  "price_expensive": 100,
+  "price_too_expensive": 170
+}

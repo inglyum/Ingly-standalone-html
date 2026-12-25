@@ -1,0 +1,13 @@
+{
+  "id": "P012",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "quality",
+  "reason": "Per l'hospitality un oggetto siciliano autentico e brandizzabile in pietra lavica ha senso, e il numero di serie col certificato toglie un po' del dubbio. Ne ordino uno come campione per toccare la qualita prima di impegnarmi su una fornitura.",
+  "objection": "E' davvero pietra lavica dell'Etna o solo marketing? E non vedo foto reali ne recensioni, e per l'azienda mi servono logo inciso, quantita con prezzo a scaglioni, fattura e tempi certi, cose che qui non sono dette.",
+  "would_change_my_mind": "Foto vere del prodotto in mano, recensioni di altri clienti, e condizioni B2B chiare (incisione logo, listino quantita, fattura, consegna a data).",
+  "price_too_cheap": 25,
+  "price_cheap": 45,
+  "price_expensive": 130,
+  "price_too_expensive": 200
+}

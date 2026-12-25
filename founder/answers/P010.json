@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "quality",
+  "reason": "Ho un regalo importante e non voglio sbagliare: un pezzo autentico in pietra lavica, numerato e con certificato, mi toglie il rischio di fare la figura del souvenir da bancarella. Prendo l'entry da 50,90, non il tier da 99.",
+  "objection": "99 e 154 euro mi sembrano troppi per un oggetto che resta pur sempre un souvenir; pago quella cifra solo se la qualita si vede davvero.",
+  "would_change_my_mind": "Uno sconto o un piccolo kit campione/foto ravvicinate che mi facciano vedere la qualita reale della pietra incisa.",
+  "price_too_cheap": 15,
+  "price_cheap": 30,
+  "price_expensive": 90,
+  "price_too_expensive": 130
+}

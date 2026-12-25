@@ -1,0 +1,13 @@
+{
+  "id": "P006",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "quality",
+  "reason": "Cerco un regalo che faccia figura e duri, e una pietra lavica dell'Etna incisa e numerata con certificato è autentica e siciliana sul serio, non il solito souvenir. Per un anniversario o un matrimonio importante è proprio il tipo di pezzo che prenderei.",
+  "objection": "Ho paura che la pietra arrivi scheggiata o rotta con la spedizione, e un regalo importante rovinato sarebbe un disastro all'ultimo momento.",
+  "would_change_my_mind": "Una garanzia chiara di rimborso o sostituzione se arriva danneggiata, con foto reali dell'imballo e tempi di consegna certi.",
+  "price_too_cheap": 25,
+  "price_cheap": 45,
+  "price_expensive": 135,
+  "price_too_expensive": 210
+}

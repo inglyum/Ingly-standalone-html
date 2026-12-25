@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Mi serve un regalo importante e questo è un pezzo siciliano vero, numerato e col certificato, non il solito souvenir. Per quello prenderei l'entry a 50,90, non di più.",
+  "objection": "Quanto ci mette davvero se lo incido con nome e data? Con l'acconto del 50% e la lavorazione su ordinazione rischio di non averlo in tempo per l'occasione.",
+  "would_change_my_mind": "Una consegna garantita entro una data certa per il pezzo personalizzato, magari con un piccolo sconto sull'entry.",
+  "price_too_cheap": 20,
+  "price_cheap": 35,
+  "price_expensive": 65,
+  "price_too_expensive": 95
+}

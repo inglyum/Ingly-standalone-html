@@ -1,0 +1,38 @@
+{
+  "business": "Ingly Design — linea premium siciliana in pietra lavica dell'Etna, incisa e numerata",
+  "target": "Chi cerca un oggetto o regalo siciliano premium e autentico: turisti in Sicilia, clienti online per ricorrenze importanti, e aziende/hospitality del territorio",
+  "where": "Online (sito inglydesign.it + Etsy) e Sicilia (San Cipirello, Valle del Belice); spedizione in Italia",
+  "age": [25, 65],
+  "segments": [
+    {"name": "Turista premium in Sicilia", "share": 0.30, "income": [30000, 80000]},
+    {"name": "Regalo online per ricorrenze", "share": 0.30, "income": [25000, 70000]},
+    {"name": "B2B / hospitality locale", "share": 0.20, "income": [45000, 200000]},
+    {"name": "Collezionista / amante del design", "share": 0.20, "income": [40000, 120000]}
+  ],
+  "behaviours": [
+    {"name": "Cerca l'autentico", "share": 0.20, "how": "Rifiuta il souvenir da bancarella, vuole qualcosa di vero e locale, disposto a pagarlo."},
+    {"name": "Compra d'impulso in vacanza", "share": 0.15, "how": "In viaggio spende per un ricordo bello se lo vede al momento giusto."},
+    {"name": "Regala bene per le occasioni", "share": 0.18, "how": "Per matrimoni, anniversari, pensionamenti cerca un regalo che faccia figura e duri."},
+    {"name": "Legge recensioni prima di comprare", "share": 0.15, "how": "Su un brand piccolo online controlla recensioni, foto reali, resi prima di fidarsi."},
+    {"name": "Cacciatore di prezzo", "share": 0.12, "how": "Trova il premium troppo caro, cerca alternative più economiche o aspetta sconti."},
+    {"name": "Compra per l'azienda", "share": 0.12, "how": "Hospitality/azienda: vuole un oggetto brandizzabile, in quantità, con fattura e tempi certi."},
+    {"name": "Design lover", "share": 0.08, "how": "Compra pezzi curati per casa o come oggetto da collezione, apprezza l'edizione numerata."}
+  ],
+  "objections": [
+    "€99 per un oggetto souvenir è troppo",
+    "La pietra si rompe con la spedizione?",
+    "Posso trovare qualcosa di simile che costa meno",
+    "Mi fido di un piccolo brand che compro online e non conosco?",
+    "È davvero pietra lavica dell'Etna o è marketing?",
+    "Quanto ci mette, se è personalizzato con nome e data?",
+    "La numerazione limitata è reale o una trovata?",
+    "Lo userei davvero o finisce in un cassetto?"
+  ],
+  "habits": [
+    "stai girando la Sicilia in vacanza e cerchi un ricordo che non sia il solito magnete",
+    "devi fare un regalo importante e non vuoi sbagliare",
+    "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome",
+    "segui pagine di design e artigianato su Instagram",
+    "compri online solo dopo aver visto foto vere e recensioni"
+  ]
+}

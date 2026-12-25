@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Isla",
+  "age": 31,
+  "segment": "Regalo online per ricorrenze",
+  "income": 70000,
+  "behaviour": "Legge recensioni prima di comprare",
+  "behaviour_how": "Su un brand piccolo online controlla recensioni, foto reali, resi prima di fidarsi.",
+  "objection": "Posso trovare qualcosa di simile che costa meno",
+  "habit": "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome"
+ },
+ {
+  "id": "P002",
+  "name": "Leah",
+  "age": 40,
+  "segment": "Collezionista / amante del design",
+  "income": 68000,
+  "behaviour": "Legge recensioni prima di comprare",
+  "behaviour_how": "Su un brand piccolo online controlla recensioni, foto reali, resi prima di fidarsi.",
+  "objection": "Mi fido di un piccolo brand che compro online e non conosco?",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P003",
+  "name": "Olivia",
+  "age": 31,
+  "segment": "Turista premium in Sicilia",
+  "income": 64000,
+  "behaviour": "Regala bene per le occasioni",
+  "behaviour_how": "Per matrimoni, anniversari, pensionamenti cerca un regalo che faccia figura e duri.",
+  "objection": "€99 per un oggetto souvenir è troppo",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P004",
+  "name": "Mateo",
+  "age": 63,
+  "segment": "Turista premium in Sicilia",
+  "income": 37000,
+  "behaviour": "Cacciatore di prezzo",
+  "behaviour_how": "Trova il premium troppo caro, cerca alternative più economiche o aspetta sconti.",
+  "objection": "Quanto ci mette, se è personalizzato con nome e data?",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P005",
+  "name": "Darius",
+  "age": 55,
+  "segment": "Regalo online per ricorrenze",
+  "income": 49000,
+  "behaviour": "Legge recensioni prima di comprare",
+  "behaviour_how": "Su un brand piccolo online controlla recensioni, foto reali, resi prima di fidarsi.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P006",
+  "name": "Ada",
+  "age": 25,
+  "segment": "Turista premium in Sicilia",
+  "income": 50000,
+  "behaviour": "Regala bene per le occasioni",
+  "behaviour_how": "Per matrimoni, anniversari, pensionamenti cerca un regalo che faccia figura e duri.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P007",
+  "name": "Fatima",
+  "age": 38,
+  "segment": "Collezionista / amante del design",
+  "income": 72000,
+  "behaviour": "Compra d'impulso in vacanza",
+  "behaviour_how": "In viaggio spende per un ricordo bello se lo vede al momento giusto.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "stai girando la Sicilia in vacanza e cerchi un ricordo che non sia il solito magnete"
+ },
+ {
+  "id": "P008",
+  "name": "Maeve",
+  "age": 37,
+  "segment": "Collezionista / amante del design",
+  "income": 86000,
+  "behaviour": "Cerca l'autentico",
+  "behaviour_how": "Rifiuta il souvenir da bancarella, vuole qualcosa di vero e locale, disposto a pagarlo.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome"
+ },
+ {
+  "id": "P009",
+  "name": "Tariq",
+  "age": 43,
+  "segment": "Regalo online per ricorrenze",
+  "income": 64000,
+  "behaviour": "Compra d'impulso in vacanza",
+  "behaviour_how": "In viaggio spende per un ricordo bello se lo vede al momento giusto.",
+  "objection": "È davvero pietra lavica dell'Etna o è marketing?",
+  "habit": "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome"
+ },
+ {
+  "id": "P010",
+  "name": "Kofi",
+  "age": 27,
+  "segment": "Collezionista / amante del design",
+  "income": 67000,
+  "behaviour": "Cacciatore di prezzo",
+  "behaviour_how": "Trova il premium troppo caro, cerca alternative più economiche o aspetta sconti.",
+  "objection": "€99 per un oggetto souvenir è troppo",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P011",
+  "name": "Selin",
+  "age": 33,
+  "segment": "B2B / hospitality locale",
+  "income": 180000,
+  "behaviour": "Compra d'impulso in vacanza",
+  "behaviour_how": "In viaggio spende per un ricordo bello se lo vede al momento giusto.",
+  "objection": "Posso trovare qualcosa di simile che costa meno",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ },
+ {
+  "id": "P012",
+  "name": "Tomas",
+  "age": 38,
+  "segment": "Turista premium in Sicilia",
+  "income": 58000,
+  "behaviour": "Compra per l'azienda",
+  "behaviour_how": "Hospitality/azienda: vuole un oggetto brandizzabile, in quantità, con fattura e tempi certi.",
+  "objection": "È davvero pietra lavica dell'Etna o è marketing?",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P013",
+  "name": "Cole",
+  "age": 29,
+  "segment": "Regalo online per ricorrenze",
+  "income": 34000,
+  "behaviour": "Regala bene per le occasioni",
+  "behaviour_how": "Per matrimoni, anniversari, pensionamenti cerca un regalo che faccia figura e duri.",
+  "objection": "Lo userei davvero o finisce in un cassetto?",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P014",
+  "name": "Dev",
+  "age": 39,
+  "segment": "Turista premium in Sicilia",
+  "income": 65000,
+  "behaviour": "Design lover",
+  "behaviour_how": "Compra pezzi curati per casa o come oggetto da collezione, apprezza l'edizione numerata.",
+  "objection": "€99 per un oggetto souvenir è troppo",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P015",
+  "name": "Jordan",
+  "age": 31,
+  "segment": "Turista premium in Sicilia",
+  "income": 72000,
+  "behaviour": "Cerca l'autentico",
+  "behaviour_how": "Rifiuta il souvenir da bancarella, vuole qualcosa di vero e locale, disposto a pagarlo.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P016",
+  "name": "Felix",
+  "age": 39,
+  "segment": "Regalo online per ricorrenze",
+  "income": 27000,
+  "behaviour": "Cerca l'autentico",
+  "behaviour_how": "Rifiuta il souvenir da bancarella, vuole qualcosa di vero e locale, disposto a pagarlo.",
+  "objection": "La pietra si rompe con la spedizione?",
+  "habit": "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome"
+ },
+ {
+  "id": "P017",
+  "name": "Sara",
+  "age": 28,
+  "segment": "B2B / hospitality locale",
+  "income": 121000,
+  "behaviour": "Regala bene per le occasioni",
+  "behaviour_how": "Per matrimoni, anniversari, pensionamenti cerca un regalo che faccia figura e duri.",
+  "objection": "Posso trovare qualcosa di simile che costa meno",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P018",
+  "name": "Elena",
+  "age": 34,
+  "segment": "B2B / hospitality locale",
+  "income": 46000,
+  "behaviour": "Cerca l'autentico",
+  "behaviour_how": "Rifiuta il souvenir da bancarella, vuole qualcosa di vero e locale, disposto a pagarlo.",
+  "objection": "Posso trovare qualcosa di simile che costa meno",
+  "habit": "gestisci un ristorante o un B&B e vuoi targhe/oggetti col tuo nome"
+ },
+ {
+  "id": "P019",
+  "name": "Lucia",
+  "age": 46,
+  "segment": "Regalo online per ricorrenze",
+  "income": 59000,
+  "behaviour": "Compra per l'azienda",
+  "behaviour_how": "Hospitality/azienda: vuole un oggetto brandizzabile, in quantità, con fattura e tempi certi.",
+  "objection": "Lo userei davvero o finisce in un cassetto?",
+  "habit": "compri online solo dopo aver visto foto vere e recensioni"
+ },
+ {
+  "id": "P020",
+  "name": "Dana",
+  "age": 49,
+  "segment": "B2B / hospitality locale",
+  "income": 160000,
+  "behaviour": "Design lover",
+  "behaviour_how": "Compra pezzi curati per casa o come oggetto da collezione, apprezza l'edizione numerata.",
+  "objection": "La numerazione limitata è reale o una trovata?",
+  "habit": "devi fare un regalo importante e non vuoi sbagliare"
+ }
+]

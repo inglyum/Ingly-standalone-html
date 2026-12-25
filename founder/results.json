@@ -1,0 +1,146 @@
+{
+ "business": "Ingly Design — linea premium siciliana in pietra lavica dell'Etna, incisa e numerata",
+ "seed": 417190,
+ "dealt": 20,
+ "answered": 20,
+ "skipped": [],
+ "buys": 16,
+ "passes": 4,
+ "buy_rate": 0.8,
+ "by_segment": [
+  [
+   "Regalo online per ricorrenze",
+   6,
+   0.8333333333333334
+  ],
+  [
+   "Turista premium in Sicilia",
+   6,
+   0.8333333333333334
+  ],
+  [
+   "Collezionista / amante del design",
+   4,
+   0.75
+  ],
+  [
+   "B2B / hospitality locale",
+   4,
+   0.75
+  ]
+ ],
+ "by_behaviour": [
+  [
+   "Cacciatore di prezzo",
+   2,
+   1.0
+  ],
+  [
+   "Compra d'impulso in vacanza",
+   3,
+   1.0
+  ],
+  [
+   "Cerca l'autentico",
+   4,
+   1.0
+  ],
+  [
+   "Regala bene per le occasioni",
+   4,
+   0.75
+  ],
+  [
+   "Legge recensioni prima di comprare",
+   3,
+   0.6666666666666666
+  ],
+  [
+   "Compra per l'azienda",
+   2,
+   0.5
+  ],
+  [
+   "Design lover",
+   2,
+   0.5
+  ]
+ ],
+ "by_income": [
+  [
+   "under $58,000",
+   6,
+   1.0
+  ],
+  [
+   "$70,000 and up",
+   7,
+   0.8571428571428571
+  ],
+  [
+   "$58,000 to $70,000",
+   7,
+   0.5714285714285714
+  ]
+ ],
+ "why_not": [
+  [
+   "trust",
+   4,
+   [
+    "L'oggetto mi piace davvero, serie limitata e certificato parlano al mio lato collezionista. Ma è un brand piccolo che non conosco e online non vedo recensioni né foto vere dei pezzi consegnati, quindi per ora non compro.",
+    "The lava stone, the serial number and the certificate are exactly the kind of numbered, curated piece I like, but I never buy online off a cold listing. I need real photos of the actual engraving and a few honest reviews before I part with this kind of money."
+   ],
+   [
+    "P002",
+    "P014"
+   ]
+  ]
+ ],
+ "why_yes": [
+  [
+   "need",
+   7,
+   [
+    "Ho un B&B e una targa in pietra lavica col nome e un certificato è esattamente il tipo di pezzo autentico che cercherei per l'ingresso. Il prezzo entry sui €50 per un oggetto su misura mi sembra onesto.",
+    "Mi serve un regalo importante e questo è un pezzo siciliano vero, numerato e col certificato, non il solito souvenir. Per quello prenderei l'entry a 50,90, non di più."
+   ],
+   [
+    "P001",
+    "P004"
+   ]
+  ],
+  [
+   "quality",
+   7,
+   [
+    "Per un regalo importante la pietra lavica incisa, numerata e col certificato fa davvero figura e dura: non è il solito souvenir da bancarella, e questo giustifica la spesa quando devo regalare bene.",
+    "Cerco un regalo che faccia figura e duri, e una pietra lavica dell'Etna incisa e numerata con certificato è autentica e siciliana sul serio, non il solito souvenir. Per un anniversario o un matrimonio importante è proprio il tipo di pezzo che prenderei."
+   ],
+   [
+    "P003",
+    "P006"
+   ]
+  ],
+  [
+   "values",
+   2,
+   [
+    "Sono esattamente il tipo di cliente per questo: pietra lavica dell'Etna, numerata e con certificato, è autentica e locale come la cerco io, non un souvenir da bancarella. Per il mio B&B una targa col nome inciso ha senso e il prezzo è onesto.",
+    "Questo è esattamente ciò che cerco: un pezzo siciliano vero in pietra lavica dell'Etna, numerato e con certificato, non il solito souvenir da bancarella. Sono in Sicilia, quindi lo compro di persona e me lo porto a casa come regalo personalizzato."
+   ],
+   [
+    "P008",
+    "P015"
+   ]
+  ]
+ ],
+ "flip": [
+  "Vedere recensioni autentiche con foto reali dei pezzi ricevuti e un reso chiaro e garantito in caso di rottura o insoddisfazione.",
+  "Real, high-quality photos of actual engraved pieces plus genuine reviews from past buyers, ideally seeing the entry piece at around €50.",
+  "Foto vere e dettagliate dei pezzi consegnati (incisione, certificato, numero di serie) e recensioni di clienti reali, idealmente aziende o per ricorrenze come le mie.",
+  "Foto reali dei pezzi gia consegnati, recensioni di clienti, e una data di consegna garantita con fattura per l'azienda."
+ ],
+ "purchases_first_month_per_buyer": 1.0,
+ "price_answers": 20
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Ho un B&B e una targa in pietra lavica col nome e un certificato è esattamente il tipo di pezzo autentico che cercherei per l'ingresso. Il prezzo entry sui €50 per un oggetto su misura mi sembra onesto.",
+  "objection": "È un brand piccolo che non conosco e mi chiedono il 50% di acconto senza che io abbia ancora visto recensioni vere o foto reali dei pezzi finiti.",
+  "would_change_my_mind": "Recensioni di clienti reali e foto autentiche dei lavori consegnati, più una politica di reso chiara.",
+  "price_too_cheap": 25,
+  "price_cheap": 45,
+  "price_expensive": 120,
+  "price_too_expensive": 180
+}

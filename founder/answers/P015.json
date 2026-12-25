@@ -1,0 +1,13 @@
+{
+  "id": "P015",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "values",
+  "reason": "Questo è esattamente ciò che cerco: un pezzo siciliano vero in pietra lavica dell'Etna, numerato e con certificato, non il solito souvenir da bancarella. Sono in Sicilia, quindi lo compro di persona e me lo porto a casa come regalo personalizzato.",
+  "objection": "La pietra è pesante e fragile: mi fido dell'imballo solo se la vedo dal vivo o se spedisce bene. Comprare online alla cieca non lo farei senza foto vere e recensioni.",
+  "would_change_my_mind": "Vedere foto reali del pezzo e qualche recensione autentica di chi l'ha ricevuto intero; in negozio invece lo comprerei subito.",
+  "price_too_cheap": 25,
+  "price_cheap": 45,
+  "price_expensive": 120,
+  "price_too_expensive": 190
+}
