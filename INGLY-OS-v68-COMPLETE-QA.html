@@ -1591,6 +1591,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="nav-group-title ng-header" onclick="NavGroups.toggle('ng-ops')" style="display:flex;align-items:center;gap:8px"><i class="nav-group-icon fas fa-calendar-days" style="font-size:13px;color:#60a5fa;width:16px;text-align:center;flex-shrink:0"></i><span class="ng-label" style="flex:1">Pianificazione & Ops</span><span class="ng-chevron" style="font-size:9px;opacity:.5">▼</span></div>
       <div class="nav-group-items">
       <div class="nav-item" data-section="command" onclick="App.navigate('command')" style="color:#22d3ee;font-weight:800"><i class="fas fa-satellite-dish"></i> 🎛️ Centro di Comando</div>
+      <div class="nav-item" data-section="dataunify" onclick="App.navigate('dataunify')" style="color:#f59e0b;font-weight:800"><i class="fas fa-layer-group"></i> 🔗 Unifica Dati</div>
       <div class="nav-item" data-section="calendar" onclick="App.navigate('calendar')"><i class="fas fa-calendar-alt"></i> Calendario</div>
       <div class="nav-item" data-section="booking" onclick="App.navigate('booking')" style="color:#10b981"><i class="fas fa-calendar-check"></i> Booking</div>
       <div class="nav-item" data-section="fiera" onclick="App.navigate('fiera')" style="color:#4ade80;font-weight:700"><i class="fas fa-store"></i> Fiera Assistant 🎪</div>
@@ -5771,6 +5772,7 @@ Il sistema analizza revenue, margini, clienti a rischio, ordini in scadenza, pro
 <div id="view-apparel" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 <div id="view-print3d" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 <div id="view-command" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
+<div id="view-dataunify" class="section-view" style="padding:0;width:100%;min-height:100%"></div>
 </div><!-- /content-inner -->
 </div><!-- /content -->
 </div><!-- /main-layout -->
@@ -11507,6 +11509,7 @@ const App={
       lasercalc:()=>LaserCalcPage.init(),
       uvomni:()=>{ if(window.UVOmni) UVOmni.render(); },
       command:()=>{ if(typeof CommandCenter!=='undefined') CommandCenter.render(); },
+      dataunify:()=>{ if(typeof DataUnify!=='undefined') DataUnify.render(); },
       trendcal:()=>{ if(window.TrendCal) TrendCal.render(); },
       mobilehome:()=>{ if(window.MobileShell) MobileShell.renderHome(); },
       // workflow → pipeline alias above
@@ -112184,6 +112187,104 @@ return {
 };
 })();
 window.CommandCenter=CommandCenter;
+
+/* ─── FASE 0: Unificazione dati — ponte non distruttivo verso lo store SSOT 'orders' ───
+   Default-OFF: non parte da solo. L'utente analizza, poi unifica. Reversibile. */
+window.DataUnify=(function(){
+  var OB={
+    SRC:'ingly_orders_pro_v1',
+    // Stati Orders Pro -> alias già accettati dal set VALID del core 'orders'
+    STATUS_MAP:{draft:'draft',confirmed:'accepted',in_progress:'production',delivered:'delivered',paid:'paid',cancelled:'annullato'},
+    loadPro:function(){ try{return JSON.parse(localStorage.getItem(this.SRC)||'[]');}catch(e){return[];} },
+    map:function(o){
+      var pid=(o.id!=null?o.id:(o.created||o.date||Date.now()));
+      var st=this.STATUS_MAP[o.status]||o.status||'draft';
+      return {id:'pro_'+pid,_sourceKey:this.SRC,_sourceId:pid,_importedBy:'DataUnify',
+        clientName:(o.client||o.clientName||''),name:(o.description||o.name||'Ordine'),
+        total:+(o.total||0),status:st,stage:st,channel:(o.channel||'Diretto'),
+        createdAt:(o.created||o.date||new Date().toISOString()),updatedAt:new Date().toISOString()};
+    },
+    diagnose:function(cb){
+      var self=this; var pro=self.loadPro();
+      IDB.getAll('orders').then(function(idb){
+        idb=idb||[];
+        var fromPro=idb.filter(function(x){return x&&x._sourceKey===self.SRC;}).length;
+        cb({proCount:pro.length,idbTotal:idb.length,idbNative:idb.length-fromPro,idbFromPro:fromPro});
+      }).catch(function(){ cb({proCount:pro.length,idbTotal:0,idbNative:0,idbFromPro:0,err:1}); });
+    },
+    sync:async function(){
+      var self=this; var pro=self.loadPro(); var rep={added:0,updated:0,total:pro.length};
+      for(var i=0;i<pro.length;i++){
+        var rec=self.map(pro[i]); var ex=null;
+        try{ ex=await IDB.get('orders',rec.id); }catch(e){}
+        if(ex){ rec._history=ex._history||[]; if(ex.linkedSaleId)rec.linkedSaleId=ex.linkedSaleId;
+          try{ await IDB.put('orders',rec); rep.updated++; }catch(e){} }
+        else { try{ await IDB.put('orders',rec); rep.added++; }catch(e){} }
+      }
+      if(window.AppStore)AppStore.invalidate('orders');
+      if(window.Bus&&Bus.emit)Bus.emit('data:updated',{store:'orders'});
+      try{ localStorage.setItem('ingly_orders_unify_v1',new Date().toISOString()); }catch(e){}
+      return rep;
+    },
+    revert:async function(){
+      var self=this; var idb=[]; try{ idb=await IDB.getAll('orders'); }catch(e){}
+      var n=0;
+      for(var i=0;i<idb.length;i++){
+        if(idb[i]&&idb[i]._sourceKey===self.SRC){ try{ await IDB.del('orders',idb[i].id); n++; }catch(e){} }
+      }
+      if(window.AppStore)AppStore.invalidate('orders');
+      if(window.Bus&&Bus.emit)Bus.emit('data:updated',{store:'orders'});
+      try{ localStorage.removeItem('ingly_orders_unify_v1'); }catch(e){}
+      return n;
+    }
+  };
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function render(){
+    var el=document.getElementById('view-dataunify'); if(!el)return;
+    el.innerHTML='<div style="padding:20px;max-width:900px;margin:0 auto">'
+      +'<div style="font-size:22px;font-weight:900;color:var(--text);margin-bottom:4px"><i class="fas fa-layer-group"></i> Unifica Dati</div>'
+      +'<div style="font-size:12px;color:var(--text-muted);margin-bottom:18px">Porta gli archivi duplicati in un\u2019unica verit\u00E0 (store IndexedDB <code>orders</code>, usato da dashboard e produzione). Operazione <b>non distruttiva</b>: i dati originali restano dove sono, qui vengono solo rispecchiati, e puoi annullare.</div>'
+      +'<div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:14px;padding:16px">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+        +'<div style="font-weight:800;color:var(--text)">\uD83D\uDCCB Ordini</div>'
+        +'<span style="font-size:10px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:999px;padding:2px 8px">BETA \u00B7 default OFF</span>'
+        +'</div>'
+        +'<div id="du-orders-stats" style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Premi \u201CAnalizza\u201D per vedere i numeri reali del tuo dispositivo.</div>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        +'<button class="btn btn-secondary btn-sm" onclick="DataUnify.analyze()"><i class="fas fa-magnifying-glass"></i> Analizza</button>'
+        +'<button class="btn btn-primary btn-sm" id="du-orders-apply" onclick="DataUnify.apply()" disabled><i class="fas fa-layer-group"></i> Unifica ora</button>'
+        +'<button class="btn btn-secondary btn-sm" onclick="DataUnify.revert()" title="Rimuove solo i record importati da qui"><i class="fas fa-rotate-left"></i> Annulla unificazione</button>'
+        +'</div>'
+        +'<div id="du-orders-result" style="font-size:12px;margin-top:12px"></div>'
+      +'</div></div>';
+  }
+  function analyze(){
+    OB.diagnose(function(d){
+      var s=document.getElementById('du-orders-stats'); if(!s)return;
+      s.innerHTML='Archivio legacy <b>Orders Pro</b>: <b>'+d.proCount+'</b> ordini \u00B7 '
+        +'Store unificato <code>orders</code>: <b>'+d.idbTotal+'</b> ('+d.idbNative+' nativi, '+d.idbFromPro+' gi\u00E0 importati).';
+      var b=document.getElementById('du-orders-apply'); if(b)b.disabled=(d.proCount===0);
+    });
+  }
+  function apply(){
+    var n=OB.loadPro().length;
+    if(!window.confirm('Unifico '+n+' ordini legacy nello store unificato?\nI dati originali NON vengono toccati e puoi annullare.'))return;
+    var r=document.getElementById('du-orders-result'); if(r)r.innerHTML='\u231B Unificazione in corso\u2026';
+    OB.sync().then(function(rep){
+      if(r)r.innerHTML='<span style="color:var(--green,#22c55e);font-weight:700">\u2705 Fatto:</span> '+rep.added+' aggiunti, '+rep.updated+' aggiornati (su '+rep.total+'). Lo store <code>orders</code> \u00E8 ora la verit\u00E0 unica.';
+      analyze(); if(typeof toast!=='undefined')toast('Ordini unificati','success');
+    }).catch(function(e){ if(r)r.innerHTML='<span style="color:#ef4444">Errore: '+esc(e&&e.message||e)+'</span>'; });
+  }
+  function revert(){
+    if(!window.confirm('Rimuovo dallo store unificato solo i record importati da qui? I dati legacy restano intatti.'))return;
+    var r=document.getElementById('du-orders-result'); if(r)r.innerHTML='\u231B Annullamento in corso\u2026';
+    OB.revert().then(function(n){
+      if(r)r.innerHTML='\u21A9\uFE0F Rimossi '+n+' record importati. Nessun dato legacy toccato.';
+      analyze(); if(typeof toast!=='undefined')toast('Unificazione annullata','success');
+    }).catch(function(e){ if(r)r.innerHTML='<span style="color:#ef4444">Errore: '+esc(e&&e.message||e)+'</span>'; });
+  }
+  return {render:render,analyze:analyze,apply:apply,revert:revert,_OB:OB};
+})();
 </script>
 
 </html>
